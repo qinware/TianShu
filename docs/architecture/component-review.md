@@ -46,7 +46,7 @@
 | [`Buffers`](../modules/storage.md#buffers) | 共享指针加视图能共享存储，无法自行证明外部写权限已撤销 | 保留不可变发布、受检切片与接管失败不消耗所有权。禁止另写引用计数。若调用方已有稳定只读所有者，直接传视图 |
 | [`Memory.Arena`](../modules/resources.md#memoryarena) | 先比较父子 `monotonic_buffer_resource`。独立子资源可处理简单的内层失败 | 只有内层提交保留地址、外层回退统一撤销及空块上限同时需要时才保留。将父单调资源设为上游时，子资源释放并不能让[父资源逐块回退](https://timsong-cpp.github.io/cppwp/n4950/mem.res.monotonic.buffer.mem) |
 | [`Resources.Budget`](../modules/resources.md#resourcesbudget) | [`counting_semaphore`](https://timsong-cpp.github.io/cppwp/n4950/thread.sema.cnt) 每次取得一个许可，循环取得会暴露部分扣减 | 保留整笔预留、实际量确认、差额退回和可移动凭证。两个请求各取 60，限额 100 时不能同时成功。独立于具体分配器 |
-| [`Memory.Budgeted`](../modules/resources.md#memorybudgeted) | 复用 [`std::pmr::memory_resource`](https://timsong-cpp.github.io/cppwp/n4950/mem.res.class) 和现有预算凭证 | 仅做预算与实际分配的连接。上游拒绝时撤销预留，池仍持有整块时不能退账。不要把 PMR 强加给非内存预算使用方 |
+| [`Memory.Budgeted`](../modules/resources.md#memorybudgeted) | 复用 [`std::pmr::memory_resource`](https://timsong-cpp.github.io/cppwp/n4950/mem.res.class) 和现有预算凭证 | 只定义分配所需的提供方协议。预算通过实例绑定，上游仍持有整块时不能退账。已有上游满足同一保证时不重复包装 |
 | [`Resources.Lease`](../modules/resources.md#resourceslease) | 仅撤掉唯一发布入口可用锁保护的共享指针，或[原子交换共享指针](https://timsong-cpp.github.io/cppwp/n4950/util.smartptr.atomic.shared) | 仅保留显式关闭准入、排空和指定执行序列的最终清理。旧访问可以结束，新访问必须失败。只要求保活时直接用标准所有者 |
 | [`IO.Reader`](../modules/io.md#ioreader) | [`istream::read`](https://timsong-cpp.github.io/cppwp/n4950/istream.unformatted) 与 `seekg` 使用流状态和当前位置 | 保留无共享位置的按偏移读取和短读协议。请求 5 字节先得 2 字节仍可继续，零进展且未结束须报错。允许外部来源单独实现 |
 | [`IO.Writer`](../modules/io.md#iowriter) | [`streambuf::sputn`](https://timsong-cpp.github.io/cppwp/n4950/streambuf.pub.put) 正常返回写入数量，抛出时无返回值 | 保留已确认前缀、进展未知和封口结果。区分“已写 1 字节后失败”和“进展未知”，避免盲目重放。普通流输出无需接入 |
@@ -76,7 +76,7 @@
 | 原候选组件 | 标准方案与差异 | 扩展方向和不变量 |
 | --- | --- | --- |
 | [`Text.Utf`](../modules/storage.md#textutf) | [`std::codecvt`](https://timsong-cpp.github.io/cppwp/n4950/locale.codecvt) 的 `partial` 不能单独区分输入和输出不足。`std::text_encoding` 也不负责转码 | 以码元为单位保存消费量和首错偏移，区分等待输入、等待输出与末块截断。可替换 [simdutf](https://simdutf.github.io/simdutf/) 等后端，保留跨块结果与整块一致的契约 |
-| [`Resources.Hierarchy`](../modules/resources.md#resourceshierarchy) | `std::scoped_lock` 能锁定多个对象，不定义整条祖先路径的计费事务 | 父子关系在建树时确定。整条祖先路径一次核验与入账。子层拒绝不能造成根上并发请求误报。单账本不引入树状态，树也不导入单账本 |
+| [`Resources.Hierarchy`](../modules/resources.md#resourceshierarchy) | `std::scoped_lock` 能锁定多个对象，不定义整条祖先路径的计费事务 | 固定分区由独立账本组合。动态共享才在建树时固定父子关系，整条祖先路径一次核验与入账。子层拒绝不能造成根上并发请求误报。单账本不引入树状态，树也不导入单账本 |
 | [`Handles`](../modules/resources.md#handles) | 具名类型和共享所有权已满足普通 C++ 对象访问。跨实例失效键和并发删除有额外风险 | 将实例、类型与代次校验和取得访问保护合为一步。删除先停准入，再在锁外排空。直接所有者无需引入句柄表 |
 | [`IO.Buffered`](../modules/io.md#iobuffered) | `std::streambuf` 可缓冲，无法单独证明访问许可与内容版本。直接内存读取再缓存可能多复制一次 | 只包装 `IO.Reader`，复用前验证来源身份、版本和授权范围。不能验证时直通原请求，确认拒绝时立即失败。不得向所有读取器强加缓存字段 |
 | [`Tasks.Scope`](../modules/concurrency.md#tasksscope) | 标准线程可自动汇合。外部执行器还涉及提交未返回、同步完成与捕获对象析构，须对照更高标准的作用域设施 | 提交前登记，受理和拒绝都要结清待定责任。排空覆盖受跟踪回调退出和捕获对象析构。超时保留清理责任，宿主仍可替换执行器 |

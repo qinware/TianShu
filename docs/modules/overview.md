@@ -47,16 +47,16 @@
 
 ## 2. 内存、预算与资源
 
-存储所有权、访问保护和预算归还分别处理。共享切片可以延长底层块的寿命。需要限制新读者进入时再选择 `Resources.Lease`。分配包装器接收层级节点时，组合方显式选择 `Resources.Hierarchy`，单账本使用方无须依赖树结构。详见[预算包装器](resources.md#memorybudgeted)。
+存储所有权、访问保护和预算归还分别处理。共享切片可以延长底层块的寿命。需要限制新读者进入时再选择 `Resources.Lease`。分配包装器只依赖预算提供方协议。使用内置账本时，组合方显式选择 `Resources.Budget` 或 `Resources.Hierarchy`。已有合格提供方时两者都可移除。详见[预算包装器](resources.md#memorybudgeted)。
 
 | 组件 | 职责 | 接口依赖 | 实现依赖 |
 | --- | --- | --- | --- |
 | [`Memory.Arena`](resources.md#memoryarena) | 嵌套检查点、局部回退及空块保留上限 | — | — |
 | [`Resources.Lease`](resources.md#resourceslease) | 在途使用保护、关闭准入与最后释放 | — | — |
-| [`Resources.Budget`](resources.md#resourcesbudget) | 定额预留、部分归还和可移动凭证 | — | — |
-| [`Resources.Hierarchy`](resources.md#resourceshierarchy) | 独立管理路径事务，节点只使用路径凭证 | — | — |
+| [`Resources.Budget`](resources.md#resourcesbudget) | 独立额度的整笔预留、确认、部分归还和硬上限调整 | — | — |
+| [`Resources.Hierarchy`](resources.md#resourceshierarchy) | 按实际用量共享额度，整条路径同步预留与归还 | — | — |
 | [`Resources.Meter`](resources.md#resourcesmeter) | **库外对照**　只增的累计工作量上限与拒绝原因 | — | — |
-| [`Memory.Budgeted`](resources.md#memorybudgeted) | 计量所选上游边界尚未归还的分配 | `Resources.Budget` | — |
+| [`Memory.Budgeted`](resources.md#memorybudgeted) | 定义预算提供方协议，在 PMR 分配边界交接整笔额度 | — | — |
 | [`Memory.Tracked`](resources.md#memorytracked) | 包装分配器，记录分配、归还和峰值 | `Diagnostics` | — |
 | [`Handles`](resources.md#handles) | 校验实例、类型、槽代次并取得使用保护 | `Resources.Lease` | `Collections.Slots` |
 | [`Buffers`](storage.md#buffers) | 不可变字节、受检切片与共享底层存储 | — | — |
@@ -116,25 +116,28 @@
 | 内存读取 | `IO.MemoryReader` | `IO.Reader`、`Buffers` | 3 |
 | 按名称打开并定位读取 | `IO.FileReader` | `IO.Reader`、`IO.Files` | 3 |
 | 支持局部回退的分配区 | `Memory.Arena` | — | 1 |
-| 带预算和追踪的分配区 | `Memory.Arena`、`Memory.Budgeted`、`Memory.Tracked` | `Diagnostics`、`Resources.Budget` | 5 |
+| 外部预算提供方约束标准分配 | `Memory.Budgeted` | — | 1 |
+| 单账本约束标准分配 | `Memory.Budgeted`、`Resources.Budget` | — | 2 |
+| 层级预算约束标准分配 | `Memory.Budgeted`、`Resources.Hierarchy` | — | 2 |
+| 带单账本预算和追踪的分配区 | `Memory.Arena`、`Memory.Budgeted`、`Resources.Budget`、`Memory.Tracked` | `Diagnostics` | 5 |
 
 | 组合场景 | 显式入口 | 自动引入 | 合计 |
 | --- | --- | --- | ---: |
 | 带预算的二进制与文本文件读写 | `IO.FileReader`、`IO.FileStaging`、`Resources.Budget`、`Text.Utf` | `IO.Reader`、`IO.Files`、`IO.Writer`、`IO.Staging`、`IO.FilePublication` | 9 |
 | 同一已核验文件的定位读取与映射，调用方适配来源 | `IO.Files`、`IO.Reader`、`IO.FileMapping` | — | 3 |
-| 批量分配、宿主队列与句柄保护 | `Memory.Arena`、`Memory.Budgeted`、`Handles` | `Resources.Budget`、`Resources.Lease`、`Collections.Slots` | 6 |
+| 批量分配、宿主队列与句柄保护 | `Memory.Arena`、`Memory.Budgeted`、`Resources.Budget`、`Handles` | `Resources.Lease`、`Collections.Slots` | 6 |
 | 带层级预算的异步区间读取，使用方手动预留 | `IO.Buffered`、`Resources.Hierarchy`、`Tasks.Scope` | `IO.Reader`、`Tasks.Contract` | 5 |
 | 不可变缓冲区的暂存与发布 | `IO.FileStaging`、`Resources.Budget`、`Buffers`、`Text.Utf` | `IO.Staging`、`IO.Writer`、`IO.FilePublication`、`IO.Files` | 8 |
 | 子进程通信与本地句柄校验 | `Process`、`IPC`、`Handles` | `Resources.Lease`、`Collections.Slots` | 5 |
 | 带缓存的持有型内存来源 | `IO.Buffered`、`IO.MemoryReader` | `IO.Reader`、`Buffers` | 4 |
 | 仅替换先前读取的文件版本 | `IO.Files`、`IO.FilePublication` | — | 2 |
 
-场景中的宿主队列和字段校验使用标准组合。手动预留只计入层级节点。改用 `Memory.Budgeted` 时须显式增加该包装器及其默认策略的声明来源 `Resources.Budget`，共 7 项。单独使用 `Process` 或 `IPC` 时无对方依赖。两项同时选入还须验证[实际绑定](../architecture/pal.md#进程与通信的组合边界)。
+场景中的宿主队列和字段校验使用标准组合。手动预留只计入层级节点。改用 `Memory.Budgeted` 连接原有层级节点时只增加包装器，共 6 项，不再手动对同一块预留。单独使用 `Process` 或 `IPC` 时无对方依赖。两项同时选入还须验证[实际绑定](../architecture/pal.md#进程与通信的组合边界)。
 
 新增或改变依赖时，须同时核对上述组合、[接入示例](../integration/overview.md)和实际构建图。固定版本、平台和后端后，多个入口的联合闭包应等于各自闭包的并集。需要额外能力时，由调用方显式选择适配器。
 
 ## 7. 组合边界怎样进入交付
 
-[验证组合](../engineering/implementation.md)中的定位读取协议、带预算与追踪的分配区、带缓存的内存读取分别覆盖 1、5、4 个节点。定位读取协议已包含在第三组，三者并集为 9 个。以测试接收器和示例适配器承载的节点不因此生成公开目标。比较实际构建时须分别列出消费目标、内部实现、示例和测试支撑。异步读取涉及的任务与输出职责见[组合推演](../architecture/read-operation.md)。
+[验证组合](../engineering/implementation.md)中的定位读取协议、带单账本预算与追踪的分配区、带缓存的内存读取分别覆盖 1、5、4 个节点。定位读取协议已包含在第三组，三者并集为 9 个。以测试接收器和示例适配器承载的节点不因此生成公开目标。比较实际构建时须分别列出消费目标、内部实现、示例和测试支撑。异步读取涉及的任务与输出职责见[组合推演](../architecture/read-operation.md)。
 
 逐组件提供实现后，按[清单与文档归属](../engineering/api-docs.md)维护直接依赖和可用入口。生成表格只证明登记内容一致。若新模板实际包含实现依赖的声明、安装包遗漏必要目标或引入未选后端，须调整依赖或实现边界，并用独立消费工程重新核对。

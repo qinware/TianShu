@@ -10,11 +10,12 @@
 | --- | --- | --- |
 | `IO.FileReader` | `TianShu::IO::FileReader` | 持有已打开文件，提供定位读取 |
 | `Resources.Lease` | `TianShu::Resources::Lease` | 将读取器的使用期延长到最后一次实际访问结束 |
-| `Memory.Budgeted` | `TianShu::Memory::BudgetedResource` | 在分配目标块前确认额度，释放块后归还 |
+| `Memory.Budgeted` | `TianShu::Memory::BudgetedResource` | 分配前预留，取得存储后确认，归还存储后退账 |
+| `Resources.Budget` | `TianShu::Resources::Budget` | 本例显式选择单账本，负责原凭证的状态转换 |
 | `Tasks.Scope` | `TianShu::Tasks::Scope` | 管理提交、取消、终态与关闭 |
 | `Buffers` | `TianShu::Buffers::Buffer` | 在完整读取后封存目标块 |
 
-表中列出这次组合使用的[拟议名称](namespaces.md)。按[登记表](../modules/overview.md)计算，另需 `IO.Reader`、`IO.Files`、`Resources.Budget` 和 `Tasks.Contract`，共 9 个组件。路径、停止令牌和截止时间直接采用标准库类型。结果槽持有 `Buffer`，领取时将其移动给调用方。
+表中列出这次组合使用的[拟议名称](namespaces.md)。按[登记表](../modules/overview.md)计算，另需 `IO.Reader`、`IO.Files` 和 `Tasks.Contract`，共 9 个组件。若换成层级节点，显式入口改选 `Resources.Hierarchy`，仍为 9 项。若改用[外部预算提供方](../modules/resources.md#预算提供方协议)，可移走两种内置账本，文件路径共 8 项。下文继续按单账本推演。路径、停止令牌和截止时间直接采用标准库类型。结果槽持有 `Buffer`，领取时将其移动给调用方。
 
 本例有提交、读取和领取三个参与方。读取器默认串行使用。共享来源时由会话串行安排访问，只有来源明确支持并发时才允许重叠读取。跨线程申请和归还须使用支持相应并发方式的上游，或由拥有者在约定的序列上执行。使用保护只保证寿命。
 
@@ -56,6 +57,7 @@
 | --- | --- | --- |
 | 已取得保护，目标块超出预算 | 额度不足，不提交 | 上游没有分配调用，保护归零 |
 | 预留成功，上游分配失败 | 保留已知原因，不提交 | 撤销预留，未发布地址，保护归零 |
+| 上游已给出块，外部提供方确认失败 | 返回确认失败，不登记作业 | 按原参数归还块后撤销预留，两步各一次，保护归零 |
 | 目标块已分配，关闭抢先禁止登记 | 作用域拒绝，执行器未被调用 | 提交者先归还目标块，再交还会话保护 |
 | 完成分配后执行器拒绝或明确在受理前抛出 | 未受理，提交者回收 | 撤销待定登记，没有任务终态通知，本次新增占用归零 |
 | 读取 1536 字节后提前结束，复核时版本未变 | 输入不完整 | 不发布前缀，释放块和保护 |

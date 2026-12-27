@@ -18,7 +18,7 @@
 
 **按需引入依赖。** [`IO.Reader`](docs/modules/io.md#ioreader) 规定按偏移读取的行为，不依赖任何具体数据源。[`IO.FileReader`](docs/modules/io.md#iofilereader) 在公开接口中遵守同一协议，内部使用 [`IO.Files`](docs/modules/platform.md#iofiles)。需要缓存时，应用可以组合 [`IO.Buffered`](docs/modules/io.md#iobuffered)，并提供访问许可和版本保证。
 
-**允许应用提供实现。** 应用可以在自己的命名空间实现 `Reader`、`Writer`、`Staging` 和 `Executor` 四项[开放协议](docs/architecture/modularity.md#4-逐项开放范围)，无须继承统一基类或注册全局服务。
+**允许应用提供实现。** 应用可以在自己的命名空间实现 `Reader`、`Writer`、`Staging`、`Executor` 和 `BudgetProvider` 五项[开放协议](docs/architecture/modularity.md#4-逐项开放范围)，无须继承统一基类或注册全局服务。
 
 ## 组件组织
 
@@ -47,7 +47,7 @@
 
 - [`Memory.Arena`](docs/modules/resources.md#memoryarena) 支持嵌套检查点。解析分支失败时，可以只回退本次尝试分配的存储。
 - [`Resources.Budget`](docs/modules/resources.md#resourcesbudget) 支持预留和分批归还额度。[`Resources.Hierarchy`](docs/modules/resources.md#resourceshierarchy) 处理多级共享额度。
-- [`Memory.Budgeted`](docs/modules/resources.md#memorybudgeted) 为已有的 `std::pmr::memory_resource` 加上分配限额。
+- [`Memory.Budgeted`](docs/modules/resources.md#memorybudgeted) 在 `std::pmr::memory_resource` 的分配边界计费。可以选择内置账本，也可以接入[应用已有的预算机制](docs/integration/overview.md#如何接入已有预算)。
 - [`Handles`](docs/modules/resources.md#handles) 在验证句柄时取得访问保护，防止槽位复用后旧句柄指向新对象。
 
 ### 任务与系统接口

@@ -62,11 +62,11 @@ TianShu
 | 组件 | C++ 命名空间 | 主要类型 | 归属和边界 |
 | --- | --- | --- | --- |
 | [`Memory.Arena`](../modules/resources.md#memoryarena) | `TianShu::Memory` | `Arena`、`ArenaMark` | 分配区管理存储。标记只记位置和身份，不能保持地址有效 |
-| [`Memory.Budgeted`](../modules/resources.md#memorybudgeted) | `TianShu::Memory` | `BudgetedResource` | 对接分配与预算。凭证归预算组件，普通实例不依赖层级组件 |
+| [`Memory.Budgeted`](../modules/resources.md#memorybudgeted) | `TianShu::Memory` | `BudgetProvider`、`BudgetedResource`、`AllocationError` | 约束提供方、绑定上游和区分分配失败。凭证和预留错误由提供方定义，不命名内置账本 |
 | [`Memory.Tracked`](../modules/resources.md#memorytracked) | `TianShu::Memory` | `TrackedResource` | 观测支撑。只在选用时出现，接收器协议归 `Diagnostics` |
 | [`Memory.Virtual`](../modules/platform.md#memoryvirtual) | `TianShu::Memory` | `VirtualRegion`、`PageAccessResult` | 平台能力。保留区所有者和部分改变页访问状态的回执，与通用分配器分开 |
-| [`Resources.Budget`](../modules/resources.md#resourcesbudget) | `TianShu::Resources` | `Budget`、`Reservation`、`Charge` | 分别为账本、未确认预留和已确认占用。两种凭证不可互换 |
-| [`Resources.Hierarchy`](../modules/resources.md#resourceshierarchy) | `TianShu::Resources` | `BudgetNode`、`PathReservation`、`PathCharge` | 可选。节点及沿原路径生效的凭证。独立账本的凭证不存树路径 |
+| [`Resources.Budget`](../modules/resources.md#resourcesbudget) | `TianShu::Resources` | `Budget`、`Reservation`、`Charge`、`BudgetError` | 独立账本、预留、占用和操作错误。两种凭证不可互换 |
+| [`Resources.Hierarchy`](../modules/resources.md#resourceshierarchy) | `TianShu::Resources` | `BudgetNode`、`PathReservation`、`PathCharge`、`PathBudgetError` | 可选。节点、路径凭证与路径操作错误。独立账本的凭证不存树路径 |
 | [`Resources.Lease`](../modules/resources.md#resourceslease) | `TianShu::Resources` | `LeaseSource`、`Lease` | 前者管理准入和关闭，后者是一次使用保护。保护不替代数据同步 |
 
 ## 读取、写入与文件

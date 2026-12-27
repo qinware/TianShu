@@ -1,0 +1,20 @@
+name: Module reviews
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  module-reviews:
+    name: G00 module review records
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: 核对候选组件与标准库评估记录
+        run: python3 tools/check_module_reviews.py

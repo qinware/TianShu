@@ -1,6 +1,6 @@
 # 天枢能力归属与架构边界
 
-[总体架构](../overview.md) · [依赖登记表](../modules/overview.md) · [入库规范](scope.md) · [实现与验证计划](../engineering/implementation.md)
+[总体架构](../overview.md) · [依赖登记表](../modules/overview.md) · [入库规范](scope.md) · [实现与验证计划](../developments/foundation/plan.md)
 
 **架构评审确定谁负责一项能力、它可以依赖谁，以及替换实现时必须保持什么行为。** 本页按原清单的 40 项职责逐项对照，名称与[组件登记表](../modules/overview.md#如何读表)一致。各项对应的 C++ 命名空间、主要类型与不导出的名称见[名称归属表](namespaces.md)。一个协议可以先由测试替身验证，一个适配器可以随宿主交付，一项平台能力可以有多个系统后端。这些安排都不改变契约的归属。
 

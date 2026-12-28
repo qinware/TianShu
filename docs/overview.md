@@ -12,7 +12,7 @@
 | --- | --- |
 | 哪些职责现在就要定，如何兼容未来的扩展 | [能力归属与架构边界](architecture/component-review.md) · [演进规则](#6-架构演进规则) |
 | 哪些决定推迟后会迫使调用方改代码，怎样验证 | [跨组件契约与演进风险](architecture/contract-review.md) |
-| 哪些能力先做，如何选择实现和交付单元 | [实现与验证计划](engineering/implementation.md) |
+| 哪些能力先做，如何选择实现和交付单元 | [实现与验证计划](developments/foundation/plan.md) |
 | 新需求中哪些功能应由天枢实现，哪些应留在使用方 | [功能归属与入库规范](architecture/scope.md) |
 | 哪些能力可以单独取得，哪些依赖不可裁剪 | [组件登记表](modules/overview.md) · [选择与交付](integration/overview.md) |
 | 模块对应哪个命名空间，类型由谁声明 | [模块、命名空间与主要类型](architecture/namespaces.md) |
@@ -88,7 +88,7 @@ PAL 是独立的架构层。平台中立算法不依赖它，适配器按需组�
 
 功能组件、接入方式和运行实例是三个独立维度。选择 `Memory.Arena` 确定构建范围，选择头文件或命名模块确定 C++ 声明怎样到达调用方，创建两个分配区则产生两份独立的块链。更换接入方式不能改变预算语义。增加实例也不能注册新的全局服务。
 
-[依赖登记表](modules/overview.md)区分库内组件、跨组件规则与库外对照。只对需要编译或链接的直接关系登记接口边和实现边，以便核对架构。前者影响公开声明和模板编译，后者仍可能影响最终链接。实际提供哪些入口由[实现与验证计划](engineering/implementation.md)和交付证据决定。
+[依赖登记表](modules/overview.md)区分库内组件、跨组件规则与库外对照。只对需要编译或链接的直接关系登记接口边和实现边，以便核对架构。前者影响公开声明和模板编译，后者仍可能影响最终链接。实际提供哪些入口由[实现与验证计划](developments/foundation/plan.md)和交付证据决定。
 
 现图有 18 项平台中立职责、9 项 PAL 能力和 2 项文件适配。另有四项规则在使用点兑现，涉及区间、身份、定宽字段和有界交接。它们均不生成代码目标。依赖的具体声明及内部调用见[直接依赖依据](engineering/verification.md#直接依赖依据)，依赖变更见[边界复审处置](architecture/boundary-audit.md#复审后的处置)，外部接入与兼容性决定见[API 评审处置](architecture/api-review.md#本轮处置)。
 
@@ -205,9 +205,9 @@ flowchart TD
 
 1. 新能力先确定[功能归属](architecture/scope.md)。只有确实存在标准库缺口和独立职责时才扩大公共面。用例不足时写清当前不提供什么，以及不会被改变的既有边界。
 2. 变更已有契约时，在[决策记录](architecture/decisions.md)说明原有约束、受影响调用者、替代方案和迁移方式。按[兼容性要求](architecture/api.md#4-源码兼容与演进)重建两种入口的旧用例，核对行为与已承诺成本。
-3. 只调整实现顺序时更新[实施安排](engineering/implementation.md)。若拆分或合并目标，重新核算依赖闭包、未选能力成本和安装消费结果。若必须修改既有使用方，回到契约评审。
+3. 只调整实现顺序时更新[实施安排](developments/foundation/plan.md)。若拆分或合并目标，重新核算依赖闭包、未选能力成本和安装消费结果。若必须修改既有使用方，回到契约评审。
 4. 每项规则只在对应位置维护。专题定义行为，[名称归属表](architecture/namespaces.md)记录符号所属的组件和命名空间，登记表记录依赖，工程规范记录验证方法。提供实现后按[文档维护规则](engineering/api-docs.md)把公开声明与交付清单迁移到实际工程。
 
 ## 7. 哪些组合先验证
 
-[实现与验证计划](engineering/implementation.md)单独安排交付实验、场景触发条件和实际目标的形成方式。最小 C++ 接入、带预算的临时存储、替换读取来源与[异步读取推演](architecture/read-operation.md)分别检验不同风险。计划顺序可调整，契约和[验收判据](engineering/verification.md)仍须满足。
+先用独立工程接入定位读取，再把同一段输入切换到内存和文件来源。同步验证外部预算提供方能否独立约束分配。随后核对文件发布的恢复责任、带预算的临时存储和[异步读取](architecture/read-operation.md)的清理顺序。具体优先级、组合与验收范围见[分阶段研发计划](developments/foundation/plan.md)，执行状态见[全局进度台账](developments/foundation/progress.md)。调整研发先后时保留现有契约与[验收判据](engineering/verification.md)。

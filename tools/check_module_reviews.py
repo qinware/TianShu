@@ -113,7 +113,7 @@ def check_coverage(entries, external, platform, rules, errors):
     # 按名称关联，允许同一实现任务覆盖多个职责，不从顺序或总数推导归属。
     for file, title, outside_heading in (
         ("architecture/component-review.md", "原候选组件", "移出基础库"),
-        ("engineering/implementation.md", "涉及的能力", "3. 明确没有天枢实现任务的条目"),
+        ("developments/foundation/plan.md", "涉及的能力", "3. 明确没有天枢实现任务的条目"),
     ):
         seen = set()
         for number, section, cells in table_rows(file, title):

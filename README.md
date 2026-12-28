@@ -92,6 +92,7 @@ read_header(TianShu::IO::Reader auto& source)
 - [`docs/architecture/`](docs/architecture/decisions.md) 记录架构决策、组件边界和跨组件约束。
 - [`docs/modules/`](docs/modules/overview.md) 记录各项职责、依赖和标准库评估。
 - [`docs/integration/`](docs/integration/overview.md) 提供组件选择、导入和链接示例。
-- [`docs/engineering/`](docs/engineering/overview.md) 说明[实现计划](docs/engineering/implementation.md)和[验证要求](docs/engineering/verification.md)。
+- [`docs/engineering/`](docs/engineering/overview.md) 规定源码组织、交付方式和[验证要求](docs/engineering/verification.md)。
+- [`docs/developments/`](docs/developments/README.md) 收录[分阶段研发计划](docs/developments/foundation/plan.md)、[交付与验收](docs/developments/foundation/deliverables.md)和[全局研发进度](docs/developments/foundation/progress.md)。
 
 提出新组件或扩充已有组件前，请按[入库规范](docs/architecture/scope.md#新增模块前的强制评估)给出标准库及其常规组合无法满足的具体用例。修改登记后，请在仓库根目录运行 `python3 tools/check_module_reviews.py` 核对评审记录。

@@ -1,10 +1,10 @@
 # 模块、命名空间与主要类型
 
-[总体架构](../overview.md) · [组件登记表](../modules/overview.md) · [能力归属](component-review.md) · [C++ 接口](api.md) · [实现与验证计划](../engineering/implementation.md)
+[总体架构](../overview.md) · [组件登记表](../modules/overview.md) · [能力归属](component-review.md) · [C++ 接口](api.md) · [实现与验证计划](../developments/foundation/plan.md)
 
 **查找一个符号时，先看它属于哪项契约，再看调用方怎样写它的名字。** 例如，文件读取适配器的候选模块是 `TianShu.IO.FileReader`，类型是 `TianShu::IO::FileReader`。它与 `TianShu::IO::File` 共用命名空间，后者归文件能力 `IO.Files` 所有。只选读取器不会因此获得原生文件操作。
 
-本页是设计阶段的名称归属表，覆盖[原登记表](../modules/overview.md)中的 29 项库内组件职责、4 项跨组件规则与 7 项库外对照。表中仅为已有契约拟名，不增加操作，也不冻结签名。哪些职责值得单独交付，由[实现与验证计划](../engineering/implementation.md)确定。
+本页是设计阶段的名称归属表，覆盖[原登记表](../modules/overview.md)中的 29 项库内组件职责、4 项跨组件规则与 7 项库外对照。表中仅为已有契约拟名，不增加操作，也不冻结签名。哪些职责值得单独交付，由[实现与验证计划](../developments/foundation/plan.md)确定。
 
 [数值、身份与字节](#数值身份与字节) · [内存与资源](#内存与资源) · [读写与文件](#读取写入与文件) · [并发与观察](#并发任务与观察) · [系统与通信](#系统与本机通信) · [库外对照](#库外对照)
 

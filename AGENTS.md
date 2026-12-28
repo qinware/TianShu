@@ -6,7 +6,11 @@ C++ 标准库已提供的通用能力必须直接使用。禁止在公共接口�
 
 ## 架构设计与模块实现
 
-按[架构演进规则](docs/overview.md#6-架构演进规则)先明确能力归属、依赖方向、交接和失败责任、替换方式及旧调用方必须保留的保证。将研发顺序、复用方案和交付粒度单独写入[实现与验证计划](docs/engineering/implementation.md)。不能因为暂时只有一个实现就把协议绑到该后端，也不能按架构职责数量预建空模块。
+按[架构演进规则](docs/overview.md#6-架构演进规则)先明确能力归属、依赖方向、交接和失败责任、替换方式及旧调用方必须保留的保证。将研发顺序、复用方案和交付粒度单独写入[实现与验证计划](docs/developments/foundation/plan.md)。不能因为暂时只有一个实现就把协议绑到该后端，也不能按架构职责数量预建空模块。
+
+## 研发规划与进度
+
+研发规划、需求、交付物与任务卡统一在 [docs/developments/](docs/developments/README.md) 维护。沿用任务 ID，只在对应任务卡记录执行事实。查询进度运行 `python3 tools/development_progress.py`，只读查询不更新状态。任务变更后运行 `python3 tools/development_progress.py --write` 生成看板，再用 `--check` 校验。不得手改汇总或把规划、接口实验当成研发签收。
 
 ## 新增模块之前
 

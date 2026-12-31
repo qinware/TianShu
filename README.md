@@ -4,11 +4,11 @@
 
 [![Linux 目标平台](docs/assets/badges/linux.svg)](docs/architecture/pal.md#三个系统的差异如何进入设计) [![macOS 目标平台](docs/assets/badges/macos.svg)](docs/architecture/pal.md#三个系统的差异如何进入设计) [![Windows 目标平台](docs/assets/badges/windows.svg)](docs/architecture/pal.md#三个系统的差异如何进入设计) [![C++23](docs/assets/badges/cpp.svg)](docs/architecture/api.md) [![CI 组件登记检查](docs/assets/badges/reviews.svg)](.github/workflows/module-reviews.yml)
 
-**天枢（TianShu）是一套面向跨平台应用和系统软件的 C++23 基础库。** 它提供可独立选用的数据读写、文本处理、内存管理和任务协作组件。应用可以沿用自己的数据源、分配器和执行器。
+**天枢（TianShu）是一套面向跨平台应用和系统软件的 C++23 基础库。** 它提供可独立选用的数据读写、文本处理、内存管理和任务协作组件。数值计算已纳入研发计划。应用可以沿用自己的数据源、分配器和执行器。
 
 例如，解析器只需知道如何从指定偏移读取字节。同一段解析代码可以读取本地文件，也可以读取应用提供的分段数据。只处理内存数据的程序无须链接文件系统后端。
 
-> **开发状态**　Linux x86_64 平台（Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5，C++23）的 25 项可安装公开组件（头文件与命名模块双入口）、可选 `Process+IPC` 受保护桥接、4 项非公开职责、47 项单元测试与组合验收套件、独立迁移消费矩阵及[公共 API 参考文档](docs/reference/index.md)已完成开发与验收（`共享` 45/45、`Linux` 45/45 有效签收）。macOS 与 Windows 原生后端及验证待在对应原生环境完成，尚未正式发布版本。
+> **开发状态**　S0–S6 在 Linux x86_64 平台（Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5，C++23）的 25 项可安装公开组件（头文件与命名模块双入口）、可选 `Process+IPC` 受保护桥接、4 项非公开职责、47 项单元测试与组合验收套件、独立迁移消费矩阵及[公共 API 参考文档](docs/reference/index.md)已完成开发与验收（`共享` 45/45、`Linux` 45/45 有效签收，均按已选范围统计）。macOS 与 Windows 原生后端及验证待在对应原生环境完成，尚未正式发布版本。
 
 [架构总览](docs/overview.md) · [组件目录](#组件目录) · [API 参考](docs/reference/index.md) · [使用示例](#使用示例) · [构建与兼容性](#构建与兼容性)
 
@@ -33,7 +33,11 @@
 
 ## 组件目录
 
-下面列出面向应用的主要组件。完整的[组件清单](docs/architecture/modularity.md#4-逐项开放范围)按职责列出 29 项设计，并标明哪些允许外部实现。
+下面列出面向应用的主要组件。完整的[组件清单](docs/architecture/modularity.md#4-逐项开放范围)按职责列出 30 项设计，并标明哪些允许外部实现。
+
+### 数值计算
+
+- [`Numerics`](docs/modules/numerics.md#numerics) 已列入 [S7 / C30](docs/developments/foundation/plan.md#s7-数值计算)，覆盖双尾概率、分位数和有界求根。它是独立的[设计组件](docs/architecture/numerics.md)，尚未进入安装包。设计登记与当前构建清单的差异见 [Linux CI 已知缺口](docs/engineering/verification.md#数值组件与-linux-ci-的已知缺口)。
 
 ### 数据读写与文本
 

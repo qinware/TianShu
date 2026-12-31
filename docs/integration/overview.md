@@ -6,18 +6,43 @@
 
 **先选择组件，再选择 C++ 入口。** `IO.Reader` 与 `Headers.IO.Reader` 使用同一份读取协议声明和实现，区别在于消费工程是否编译模块接口。两者的兼容要求见[C++ 公共接口与兼容性](../architecture/api.md)。
 
-> **设计示例**　以下包名、目标名和函数签名用于说明拟议的接入方式。当前仓库尚未提供可安装的 CMake 包。示例的实验范围见[接口记录](../engineering/interface-probe.md)，拟议的公开面和版本政策见[接口设计](../architecture/api.md)。
+> **交付范围**　现有 Linux 安装包的组件与签名见[公共 API 参考](../reference/index.md)。下文同时列出设计中的入口。`Numerics` 仍待 C30 实现和验收，不属于当前可安装组件。示例的实验范围见[接口记录](../engineering/interface-probe.md)，兼容规则见[接口设计](../architecture/api.md)。
 
 ## 导入哪个模块，调用哪个名称
 
-在[模块、命名空间与主要类型](../architecture/namespaces.md)中按组件查找限定名。下表用几个容易混淆的例子说明拟议独立入口，自包含头与模块公开同一实体。
+在[模块、命名空间与主要类型](../architecture/namespaces.md)中按组件查找限定名。下表用几个容易混淆的例子说明独立入口，自包含头与模块公开同一实体。
 
 | 选择的组件 | 命名模块 | 使用方写出的名称 |
 | --- | --- | --- |
 | `Memory.Arena` | `TianShu.Memory.Arena` | `TianShu::Memory::Arena` |
+| [`Numerics`](../modules/numerics.md#numerics) | `TianShu.Numerics` | 按已选操作使用 `TianShu::Numerics::gamma_probability`、`TianShu::Numerics::bracketed_root` 等 |
 | `Text.Utf` | `TianShu.Text.Utf` | `TianShu::Text::Utf::transcode` |
 | `IO.Reader` | `TianShu.IO.Reader` | `TianShu::IO::Reader`、`TianShu::IO::read_exact` |
 | `Process` | `TianShu.Process` | `TianShu::System::Process` |
+
+### 数值计算的独立消费
+
+按[冻结范围](../developments/foundation/requirements.md#派发前冻结的数值范围)逐项核对操作、重载和尾部。从迁移后的安装树分别通过 [`Numerics` 和 `Headers.Numerics`](../architecture/numerics.md#两种入口共用一套声明)调用每个已选重载，使用相同的输入和初始额度。每项至少验一次成功和一次拒绝，比较结果、失败来源与余额。标量入口的非法参数须返回 `InvalidArgument`，余额不变。合法输入按[计量规则](../architecture/numerics.md#工作量和生命周期)核对实耗，包括最终结果越界的路径。
+
+| 已选范围 | 最小成功场景 | 拒绝或边界对照 |
+| --- | --- | --- |
+| 有界求根 | 在 [0,2] 内求 x²−2 的根，核对包围 √2 和区间宽度 | 将函数改为 x²+1，须得到 `NoBracket`。按[求根失败用例](../architecture/numerics.md#失败与替换)另验内外层耗尽 |
+| Gamma 正向，单位尺度 | 形状 1，位置 40，右尾为 exp(−40) | 形状为 0 时拒绝 |
+| Gamma 正向，显式尺度 | 形状 1/2，尺度 2¹²⁸，位置 2⁻⁹⁵²，左尾为 erf(2⁻⁵⁴⁰) | 拒绝非正尺度。另验[比值归零、非零失真与最终概率越界](../architecture/numerics.md#尺度与区间反例) |
+| Gamma 反解，单位尺度 | 形状 1，右尾概率 2⁻⁶⁰，分位数为 60 ln 2 | 概率超出 [0,1] 时拒绝 |
+| Gamma 反解，显式尺度 | 形状 1/2，尺度 2¹²⁸，左尾概率 2⁻⁵⁴⁰，按[原尺度参考值](../architecture/numerics.md#尺度与区间反例)核对正的有限分位数 | 拒绝非正尺度。单位坐标舍入为零不能导致原尺度结果误报越界 |
+| Beta 正向，单位区间 | 形状 1、2，位置 1−2⁻³⁰，右尾为 2⁻⁶⁰ | 形状非正时拒绝 |
+| Beta 正向，自定义区间 | 两形状均为 1，区间 [−1,1]，位置 −1/2，左尾为 1/4，右尾为 3/4，按已选尾部核对 | 拒绝相等或倒置的端点。另验[宽度溢出](../architecture/numerics.md#尺度与区间反例)时位置 0 的概率为 1/2 |
+| Beta 反解，单位区间 | 形状 1、2，右尾概率 2⁻⁶⁰，分位数为 1−2⁻³⁰ | 概率超出 [0,1] 时拒绝 |
+| Beta 反解，自定义区间 | 形状 1、1/64，区间 [−1,0]，左尾概率 1/2，分位数为 −2⁻⁶⁴ | 拒绝相等或倒置的端点。另验[内部中点取偶、舍入到最终端点时越界及宽度溢出时的中位数](../architecture/numerics.md#尺度与区间反例) |
+| 中心卡方 | 自由度 2，正向核对位置 80 的右尾 exp(−40)，反解核对右尾概率 2⁻⁶⁰ 的分位数 120 ln 2 | 非正自由度须拒绝 |
+| 正态分位数或中心 t | 正态反解检查中位数及单侧深尾。自由度 1 的 t 以位置 1、右尾 1/4 核对选定方向 | 反解拒绝超出 [0,1] 的概率。只选 t 正向时拒绝零自由度 |
+
+按[数值验收向量](../architecture/numerics.md#7-验收用例与演进)只验已选方向。仅交付带尺度或区间的重载时，直接传入原始参数。只有同时交付同一方向的两种重载时，才对照省略和显式传入单位参数的结果、分类与余额。反解使用独立参考值，即使复用了正向内核，也不要求额外公开正向入口。
+
+若示例超出冻结范围，在派发时为同一已选操作、重载及尾部确定域内输入和可判定的拒绝输入，保留已承诺的原始反例。完整交付时逐项执行所有适用的入口和专项。按[C30 增量交付验收](../engineering/api-docs.md#c30-增量交付验收)核对本次候选的声明和实际消费记录。
+
+只交付求根时，独立受限目标可直接产生内层错误，不要求安装分布入口。若同时交付可用于回调的 Beta 操作，须保留真实嵌套求值。独立消费不引入文件、任务或预算组件。反向裁剪时在已有读取配置上检查移除数值组件的效果，不把读取组件列为数值库的前置。实际安装和运行由 [C30 系统任务](../developments/foundation/plan.md#s7-数值计算)分别核验。
 
 ## 1. 同一个组件的两种接入方式
 

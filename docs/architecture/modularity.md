@@ -83,6 +83,7 @@
 | [`IO.FileReader`](../modules/io.md#iofilereader) | 既定类型 | 在来源一侧适配按名读取，底层文件保持私有，指定身份另走文件能力 | A08、M01 |
 | [`IO.FileStaging`](../modules/io.md#iofilestaging) | 既定类型 | 映射文件发布事实，使用原写入和暂存回执，平台细节不进入调用方 | A09、M04 |
 | [`Text.Utf`](../modules/storage.md#textutf) | 既定类型 | 可替换扫描算法，严格模式、码元单位、首错和重提位置保持不变 | X05、X16、X18、M09 |
+| [`Numerics`](../modules/numerics.md#numerics) | 显式组合 | 仅求根接受同步借用的单一签名目标，复杂重载显式适配，禁止隐式窄化参数或转换返回类型。积分、反解和区间收缩只在内部替换，保持尾部、最终坐标精度、错误来源和工作量上限 | 共享 A15–A18，系统 A11–A14、M14、P08 |
 | [`Buffers`](../modules/storage.md#buffers) | 显式组合 | 接受满足独占移交的存储及释放上下文。借用、共享切片、复制分别选择 | X02、M07 |
 
 ### 存储、资源与协作

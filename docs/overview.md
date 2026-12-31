@@ -4,7 +4,7 @@
 
 天枢是一套可组合的跨平台 C++23 基础库。架构契约规定责任和依赖方向，交付组件决定编译与链接范围，运行实例持有自己的状态和资源。调用方可以只选一个计算模块，也可以把分配、数据访问和并发组件组合成独立运行的服务。
 
-目标系统为 Windows、Linux 和 macOS。组件与接口仍处于设计阶段。平台支持、性能和资源回收须按实际交付组合验证。
+目标系统为 Windows、Linux 和 macOS。已验收的 Linux 入口见[公共 API 参考](reference/index.md)，按实际平台和候选认定支持。[S7 数值计算](developments/foundation/plan.md#s7-数值计算)从共享基准准备开始，实际范围见 [C30 任务卡](developments/foundation/tasks/C30.md#事件与验收)。现有安装包不含该组件。
 
 ## 设计导览
 
@@ -23,13 +23,14 @@
 | 如何维护 API 说明、示例和版本兼容性 | [API 文档维护](engineering/api-docs.md) |
 | 失败、异常、超时和外部结果未知时如何处置 | [失败、异常与恢复](architecture/errors.md) |
 | 值如何表示，哪些操作可能溢出或使借用失效 | [数值与身份](modules/values.md) · [容器与字节](modules/storage.md) |
+| 哪些统计运算需要自研，怎样保持尾部精度并限制迭代 | [组件专题](modules/numerics.md#numerics) · [数值计算库架构](architecture/numerics.md) · [标准库覆盖评估](architecture/numerics.md#2-标准库覆盖评估) |
 | 分配失败、并发关闭、取消和回调重入时如何回收 | [生命周期](architecture/lifecycle.md) · [资源组件](modules/resources.md) · [并发组件](modules/concurrency.md) |
 | 如何隔离平台差异，怎样增加系统后端 | [平台抽象层（PAL）](architecture/pal.md) · [平台能力契约](modules/platform.md) |
 | 怎样保证数据读写的一致性 | [读写协议](architecture/io.md) · [读写组件](modules/io.md) |
 | 如何验证成本上限和性能变化 | [性能承诺与回归判定](engineering/performance.md) |
 | 哪些判断已有实验支持，哪些仍待验证 | [决策记录](architecture/decisions.md) · [接口实验](engineering/interface-probe.md) · [交付验收](engineering/verification.md) |
 
-本文使用“须”和“不得”表示可判定的契约。“建议”表示满足同一可观察行为时允许采用其他实现。示例签名与组件名称均处于评审阶段。下文的性能目标是验收条件，尚无产品实测结论。
+本文使用“须”和“不得”表示可判定的契约。“建议”表示满足同一可观察行为时允许采用其他实现。以下按设计职责说明能力。对外声明、性能和交付状态以实际安装清单和[进度记录](developments/foundation/progress.md)为准。
 
 ## 1. 架构约束
 
@@ -56,7 +57,7 @@
 
 | 组件族 | 主要责任 | 边界 |
 | --- | --- | --- |
-| 值类型、算法与存储 | 受检范围、身份、稳定槽位、编码转换和字节存储 | 只依赖计算所需的类型和算法 |
+| 值类型、算法与存储 | 受检范围、身份、稳定槽位、编码转换、字节存储和[数值计算](modules/numerics.md#numerics) | 只依赖计算所需的类型和算法 |
 | 内存与资源 | 可回退分配区、额度、租约、句柄和不可变字节 | 使用基础分配器不强制引入预算、同步或追踪 |
 | 数据访问 | 顺序写入、按偏移读取、缓存窗口与暂存协议 | 读取契约不负责打开路径或建立网络连接 |
 | 并发与任务 | 停止、作业受理、退出和结果交接 | 执行器与有界队列由宿主提供，不自动创建线程池 |
@@ -90,7 +91,7 @@ PAL 是独立的架构层。平台中立算法不依赖它，适配器按需组�
 
 [依赖登记表](modules/overview.md)区分库内组件、跨组件规则与库外对照。只对需要编译或链接的直接关系登记接口边和实现边，以便核对架构。前者影响公开声明和模板编译，后者仍可能影响最终链接。实际提供哪些入口由[实现与验证计划](developments/foundation/plan.md)和交付证据决定。
 
-现图有 18 项平台中立职责、9 项 PAL 能力和 2 项文件适配。另有四项规则在使用点兑现，涉及区间、身份、定宽字段和有界交接。它们均不生成代码目标。依赖的具体声明及内部调用见[直接依赖依据](engineering/verification.md#直接依赖依据)，依赖变更见[边界复审处置](architecture/boundary-audit.md#复审后的处置)，外部接入与兼容性决定见[API 评审处置](architecture/api-review.md#本轮处置)。
+现图有 19 项平台中立职责、9 项 PAL 能力和 2 项文件适配。另有四项规则在使用点兑现，涉及区间、身份、定宽字段和有界交接。它们均不生成代码目标。依赖的具体声明及内部调用见[直接依赖依据](engineering/verification.md#直接依赖依据)，数值计算独立交付的依据见 [D29](architecture/decisions.md#d29数值计算按需选择)，原有依赖变更见[边界复审处置](architecture/boundary-audit.md#复审后的处置)，外部接入与兼容性决定见[API 评审处置](architecture/api-review.md#本轮处置)。
 
 ### 用读取器检查依赖方向
 
@@ -211,3 +212,5 @@ flowchart TD
 ## 7. 哪些组合先验证
 
 先用独立工程接入定位读取，再把同一段输入切换到内存和文件来源。同步验证外部预算提供方能否独立约束分配。随后核对文件发布的恢复责任、带预算的临时存储和[异步读取](architecture/read-operation.md)的清理顺序。具体优先级、组合与验收范围见[分阶段研发计划](developments/foundation/plan.md)，执行状态见[全局进度台账](developments/foundation/progress.md)。调整研发先后时保留现有契约与[验收判据](engineering/verification.md)。
+
+[S7 数值计算](developments/foundation/plan.md#s7-数值计算)以 H00 为共享任务前置，无其他库内依赖。可先准备参考值与比较器，签收前验证[工作量上界](architecture/numerics.md#工作量保证)。两种入口按[实际选定的操作](integration/overview.md#数值计算的独立消费)核验。

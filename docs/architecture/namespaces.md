@@ -4,7 +4,7 @@
 
 **查找一个符号时，先看它属于哪项契约，再看调用方怎样写它的名字。** 例如，文件读取适配器的候选模块是 `TianShu.IO.FileReader`，类型是 `TianShu::IO::FileReader`。它与 `TianShu::IO::File` 共用命名空间，后者归文件能力 `IO.Files` 所有。只选读取器不会因此获得原生文件操作。
 
-本页是设计阶段的名称归属表，覆盖[原登记表](../modules/overview.md)中的 29 项库内组件职责、4 项跨组件规则与 7 项库外对照。表中仅为已有契约拟名，不增加操作，也不冻结签名。哪些职责值得单独交付，由[实现与验证计划](../developments/foundation/plan.md)确定。
+本页是设计阶段的名称归属表，覆盖[登记表](../modules/overview.md)中的 30 项库内组件职责、4 项跨组件规则与 7 项库外对照。表中仅为已有契约拟名，不增加操作，也不冻结签名。哪些职责值得单独交付，由[实现与验证计划](../developments/foundation/plan.md)确定。
 
 [数值、身份与字节](#数值身份与字节) · [内存与资源](#内存与资源) · [读写与文件](#读取写入与文件) · [并发与观察](#并发任务与观察) · [系统与通信](#系统与本机通信) · [库外对照](#库外对照)
 
@@ -21,6 +21,7 @@ TianShu
 ├── IO
 ├── IPC
 ├── Memory
+├── Numerics
 ├── Resources
 ├── System
 ├── Tasks
@@ -29,7 +30,7 @@ TianShu
 ```
 
 - **根层**目前只放受检句柄和句柄表。运行时服务、平台后端、通用工具和标准设施的同义名都不放在根层。
-- **第二层**按调用者理解的职责组织。树中的 11 个分组包含内部协作和测试用途。`Collections`、`Diagnostics` 目前不承诺独立公共入口。`Text` 目前只作为 UTF 操作的父级，不为它建立空模块。
+- **第二层**按调用者理解的职责组织。树中的 12 个分组包含内部协作和测试用途。`Collections`、`Diagnostics` 目前不承诺独立公共入口。`Text` 目前只作为 UTF 操作的父级，不为它建立空模块。
 - **第三层**用于一组共享输入单位、错误规则和术语的操作。UTF 按码元与完整标量推进，验证、转码与回执使用同一限定空间。
 - 同一个对象的多项操作优先组织为成员。分配区为 `Memory::Arena`，文件映射为 `IO::FileMapping`，不再为每个类型套同名空间。平台能力沿用使用领域，不增加 `Platform`、`PAL` 或操作系统名。当前没有第四层公共命名空间。
 
@@ -51,6 +52,7 @@ TianShu
 | --- | --- | --- | --- |
 | [`Checked`](../modules/values.md#checked) | — | — | 设计规则。区间、容量、对齐检查由各操作使用标准设施完成，无独立声明 |
 | [`Identity`](../modules/values.md#identity) | — | — | 设计规则。身份规则由具体类型兑现，如 `Handle` 的实例约束。具体键归使用它的组件，不导出通用 ID 模板 |
+| [`Numerics`](../modules/numerics.md#numerics) | `TianShu::Numerics` | `Tail`、`Error`、`RootInterval`、`normal_quantile`、`gamma_probability`、`gamma_quantile`、`beta_probability`、`beta_quantile`、`student_t_probability`、`student_t_quantile`、`chi_square_probability`、`chi_square_quantile`、`bracketed_root` | 可选。Gamma 的尺度和 Beta 的端点按参数个数选择同名重载。两种回调结果共用求根操作名。两个入口导出同一组声明，内部积分、误差与区间收缩原语不导出 |
 | [`Collections.Slots`](../modules/storage.md#collectionsslots) | `TianShu::Collections` | `SlotTable`、`SlotKey` | 内部。槽表维护索引和代次，键不作为外部句柄，不因命名获得独立入口 |
 | [`Handles`](../modules/resources.md#handles) | `TianShu` | `Handle`、`HandleTable` | 可选。句柄仅标识对象，表完成身份校验和受保护访问。槽位与控制块留在实现中 |
 | [`Buffers`](../modules/storage.md#buffers) | `TianShu::Buffers` | `Buffer` | 同一持有类型表达整块和持有型切片。借用视图直接使用 `std::span<const std::byte>` |

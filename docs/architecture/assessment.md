@@ -2,7 +2,7 @@
 
 [总体架构](../overview.md) · [职责归属](component-review.md) · [名称归属](namespaces.md) · [跨组件契约](contract-review.md) · [验证矩阵](../engineering/verification.md)
 
-**后续复审。** [31 项组件的职责与依赖复审](boundary-audit.md)以本页处置后的设计为输入，记录了新的读取反例、依赖核查和标准组合对照。下表保留当时结论。当前以[复审处置](boundary-audit.md#复审后的处置)和[29 项职责的依赖核对](../engineering/verification.md#组件依赖图的静态核对结果)为准。
+**后续复审。** [31 项组件的职责与依赖复审](boundary-audit.md)以本页处置后的设计为输入，记录了新的读取反例、依赖核查和标准组合对照。下表保留当时结论。当前以[复审处置](boundary-audit.md#复审后的处置)和[现行组件依赖核对](../engineering/verification.md#组件依赖图的静态核对结果)为准。
 
 **处置结论。** 四项主要问题已形成设计决定，十组组合反例和一组停止时限反例已纳入[验证矩阵](../engineering/verification.md#跨组件组合验收)。当前保留 C++23 单一 API、两种入口与按能力选择的 PAL。公开范围仍须按实际交付证据判定。
 

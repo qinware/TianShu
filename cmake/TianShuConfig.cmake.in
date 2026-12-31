@@ -1,0 +1,127 @@
+@PACKAGE_INIT@
+
+# Relocatable TianShu package config with component dependency verification.
+# Supports both Headers.<Component> (no module scan) and <Component> (C++23 named module).
+
+if(NOT TianShu_FIND_COMPONENTS)
+    set(TianShu_FOUND FALSE)
+    set(TianShu_NOT_FOUND_MESSAGE
+        "TianShu requires explicit component selection, e.g. COMPONENTS IO.Reader or Headers.IO.Reader.")
+    return()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/TianShuManifest.cmake")
+
+set(_tianshu_public_all ${TIANSHU_ALL_PUBLIC_COMPONENTS})
+
+function(_tianshu_load_header_component comp chain out_ok out_err)
+    if(TARGET "TianShu::Headers.${comp}")
+        set(${out_ok} TRUE PARENT_SCOPE)
+        set(${out_err} "" PARENT_SCOPE)
+        return()
+    endif()
+
+    set(_export_file "${CMAKE_CURRENT_LIST_DIR}/TianShuHeaders_${comp}Targets.cmake")
+    if(NOT EXISTS "${_export_file}")
+        set(${out_ok} FALSE PARENT_SCOPE)
+        set(${out_err} "Missing required TianShu header component '${comp}' (dependency path: ${chain}; expected ${_export_file})." PARENT_SCOPE)
+        return()
+    endif()
+
+    # Load direct dependencies first so shortest missing dependency path is reported clearly.
+    foreach(_dep IN LISTS TIANSHU_INTERFACE_DEPS_${comp} TIANSHU_IMPL_DEPS_${comp})
+        if(_dep IN_LIST _tianshu_public_all)
+            _tianshu_load_header_component("${_dep}" "${chain} -> ${_dep}" _dep_ok _dep_err)
+            if(NOT _dep_ok)
+                set(${out_ok} FALSE PARENT_SCOPE)
+                set(${out_err} "${_dep_err}" PARENT_SCOPE)
+                return()
+            endif()
+        endif()
+    endforeach()
+
+    # Internal responsibilities (e.g. Collections.Slots) are compiled privately into their consumer's
+    # static archive and never require external consumer export files or installed private headers (A10).
+
+    if(NOT TARGET "TianShu::Headers.${comp}")
+        include("${_export_file}")
+    endif()
+    set(${out_ok} TRUE PARENT_SCOPE)
+    set(${out_err} "" PARENT_SCOPE)
+endfunction()
+
+function(_tianshu_load_module_component comp chain out_ok out_err)
+    if(TARGET "TianShu::${comp}")
+        set(${out_ok} TRUE PARENT_SCOPE)
+        set(${out_err} "" PARENT_SCOPE)
+        return()
+    endif()
+
+    _tianshu_load_header_component("${comp}" "${chain}" _hdr_ok _hdr_err)
+    if(NOT _hdr_ok)
+        set(${out_ok} FALSE PARENT_SCOPE)
+        set(${out_err} "${_hdr_err}" PARENT_SCOPE)
+        return()
+    endif()
+
+    set(_mod_file "${CMAKE_CURRENT_LIST_DIR}/TianShuModule_${comp}Targets.cmake")
+    if(NOT EXISTS "${_mod_file}")
+        set(${out_ok} FALSE PARENT_SCOPE)
+        set(${out_err} "Missing C++23 module export for TianShu component '${comp}' (path: ${chain}; expected ${_mod_file}). This install prefix may be headers-only." PARENT_SCOPE)
+        return()
+    endif()
+
+    if(NOT TARGET "TianShu::${comp}")
+        include("${_mod_file}")
+    endif()
+    set(${out_ok} TRUE PARENT_SCOPE)
+    set(${out_err} "" PARENT_SCOPE)
+endfunction()
+
+set(_tianshu_errors "")
+foreach(_req IN LISTS TianShu_FIND_COMPONENTS)
+    if(_req MATCHES "^Headers\\.(.+)$")
+        set(_comp "${CMAKE_MATCH_1}")
+        if(NOT _comp IN_LIST _tianshu_public_all)
+            set(TianShu_${_req}_FOUND FALSE)
+            list(APPEND _tianshu_errors "Unknown TianShu component '${_req}'.")
+            continue()
+        endif()
+        _tianshu_load_header_component("${_comp}" "${_req}" _ok _err)
+        set(TianShu_${_req}_FOUND ${_ok})
+        if(NOT _ok)
+            list(APPEND _tianshu_errors "${_err}")
+        endif()
+    else()
+        set(_comp "${_req}")
+        if(NOT _comp IN_LIST _tianshu_public_all)
+            set(TianShu_${_req}_FOUND FALSE)
+            list(APPEND _tianshu_errors "Unknown TianShu component '${_req}'.")
+            continue()
+        endif()
+        _tianshu_load_module_component("${_comp}" "${_req}" _ok _err)
+        set(TianShu_${_req}_FOUND ${_ok})
+        if(NOT _ok)
+            list(APPEND _tianshu_errors "${_err}")
+        endif()
+    endif()
+endforeach()
+
+# Activate optional Process+IPC protected binding bridge ONLY when both Process and IPC are selected.
+if(TARGET TianShu::Headers.Process AND TARGET TianShu::Headers.IPC)
+    set(_bridge_file "${CMAKE_CURRENT_LIST_DIR}/TianShuBridge_ProcessIPCTargets.cmake")
+    if(EXISTS "${_bridge_file}" AND NOT TARGET TianShu::Internal.ProcessIPCBridge)
+        include("${_bridge_file}")
+        set_property(TARGET TianShu::Headers.Process APPEND PROPERTY
+            INTERFACE_LINK_LIBRARIES "$<LINK_LIBRARY:WHOLE_ARCHIVE,TianShu::Internal.ProcessIPCBridge>")
+    endif()
+endif()
+
+if(_tianshu_errors)
+    string(JOIN "\n  " _joined ${_tianshu_errors})
+    set(TianShu_FOUND FALSE)
+    set(TianShu_NOT_FOUND_MESSAGE "TianShu component resolution failed:\n  ${_joined}")
+    return()
+endif()
+
+check_required_components(TianShu)

@@ -8,9 +8,9 @@
 
 例如，解析器只需知道如何从指定偏移读取字节。同一段解析代码可以读取本地文件，也可以读取应用提供的分段数据。只处理内存数据的程序无须链接文件系统后端。
 
-> **开发状态**　天枢尚未发布。当前仓库包含架构设计和接口实验，暂未提供可安装的库。
+> **开发状态**　Linux x86_64 平台（Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5，C++23）的 25 项可安装公开组件（头文件与命名模块双入口）、可选 `Process+IPC` 受保护桥接、4 项非公开职责、47 项单元测试与组合验收套件、独立迁移消费矩阵及[公共 API 参考文档](docs/reference/index.md)已完成开发与验收（`共享` 45/45、`Linux` 45/45 有效签收）。macOS 与 Windows 原生后端及验证待在对应原生环境完成，尚未正式发布版本。
 
-[架构总览](docs/overview.md) · [组件目录](#组件目录) · [使用示例](#使用示例) · [构建与兼容性](#构建与兼容性)
+[架构总览](docs/overview.md) · [组件目录](#组件目录) · [API 参考](docs/reference/index.md) · [使用示例](#使用示例) · [构建与兼容性](#构建与兼容性)
 
 ## 设计原则
 
@@ -83,9 +83,24 @@ read_header(TianShu::IO::Reader auto& source)
 
 ## 构建与兼容性
 
-[接入设计](docs/integration/overview.md)采用 CMake 按组件选择依赖，默认静态链接。命名模块和头文件都要求 C++23。当前的[接口实验](docs/engineering/interface-probe.md)记录了已验证的编译环境和用例。
+天枢采用 CMake 按组件选择依赖，默认静态链接，同时提供自包含头文件（`TianShu::Headers.<Comp>`）与 C++23 命名模块（`TianShu::<Comp>`）双入口。Linux 预设与验证工具见 [CMakePresets.json](CMakePresets.json) 与 [兼容性基线](docs/reference/compatibility.md)。
 
-天枢计划为稳定的 C++ API 维护[源码与行为兼容性](docs/architecture/api.md)，覆盖现有调用方和第三方协议实现。升级时需要重建受影响的目标和模块接口文件，不承诺跨版本二进制兼容性。
+```bash
+# 1. 配置、多进程构建并运行全部 47 项单元/组合/性能/故障注入测试（支持 debug/release/headers/asan/tsan 预设）
+cmake --preset linux-clang23-release
+cmake --build --preset linux-clang23-release --parallel
+ctest --preset linux-clang23-release --parallel --output-on-failure
+
+# 2. 验证独立迁移安装、双入口消费、裁剪子集、API 文档与研发进度一致性
+python3 tools/run_consumer_verification.py
+python3 tools/run_v_pruned_matrix.py
+python3 tools/check_api_docs.py
+python3 tools/verify_dependency_graph.py
+python3 tools/check_module_reviews.py
+python3 tools/development_progress.py --check
+```
+
+天枢为稳定的 C++ API 维护[源码与行为兼容性](docs/architecture/api.md)，覆盖现有调用方和第三方协议实现。升级时需要重建受影响的目标和模块接口文件，不承诺跨版本二进制兼容性。
 
 ## 参与设计
 

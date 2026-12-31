@@ -1,0 +1,16 @@
+# Build artifacts and local evidence (isolated by build identity)
+.artifacts/
+build/
+out/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Editor and OS files
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

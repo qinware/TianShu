@@ -1,0 +1,449 @@
+{
+  "schema_version": "1.0",
+  "version": "0.1.0",
+  "definition_snapshot": "224c359",
+  "platform": "Linux-x86_64",
+  "warning_flags": [
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wsign-conversion",
+    "-Wswitch-enum",
+    "-Wunused-result",
+    "-Werror"
+  ],
+  "component_count": 25,
+  "components": [
+    {
+      "component": "IO.Reader",
+      "header_file": "include/tianshu/io/reader.hpp",
+      "header_sha256": "53e5bdfd170f261b07f1972e33ab792918391d5ba9e3f2fb050f581985db3490",
+      "module_file": "modules/io/reader.cppm",
+      "module_sha256": "19f0d97b7e57932fd076be45b03ddfbdae675f95b7326e3a8a55474245e31d4f",
+      "exported_symbols": [
+        "TianShu::IO::ReadResult",
+        "TianShu::IO::ReadErrc",
+        "TianShu::IO::ReadError",
+        "TianShu::IO::Reader",
+        "TianShu::IO::read_exact"
+      ]
+    },
+    {
+      "component": "Text.Utf",
+      "header_file": "include/tianshu/text/utf.hpp",
+      "header_sha256": "6fc0f172e3de435727184b2de16f48637f3e91c863addff6730bf49412b2d991",
+      "module_file": "modules/text/utf.cppm",
+      "module_sha256": "48b999da0a7071419cae314be8a789107bbe7cf1cf6b8f5407cf2cb1bb4f24d1",
+      "exported_symbols": [
+        "TianShu::Text::Utf::TranscodeStatus",
+        "TianShu::Text::Utf::OffsetMapping",
+        "TianShu::Text::Utf::TranscodeResult",
+        "TianShu::Text::Utf::validate",
+        "TianShu::Text::Utf::transcode",
+        "TianShu::Text::Utf::map_input_offset"
+      ]
+    },
+    {
+      "component": "Buffers",
+      "header_file": "include/tianshu/buffers.hpp",
+      "header_sha256": "ee49a5cb6655751e46f9c1ee8e026afe5d9336ed44a7b6693860365f9b717606",
+      "module_file": "modules/storage/buffers.cppm",
+      "module_sha256": "5554dd38b46ba6e2de1a3f9144f8cdf2c8d7c2a89c60383051e60ba0483d24ff",
+      "exported_symbols": [
+        "TianShu::Buffers::BufferError",
+        "TianShu::Buffers::Buffer"
+      ]
+    },
+    {
+      "component": "IO.Files",
+      "header_file": "include/tianshu/io/files.hpp",
+      "header_sha256": "15ce021594dc30020f8da15c86ec4c919ad19708179231eee1900710e20e0642",
+      "module_file": "modules/io/files.cppm",
+      "module_sha256": "d7b93253ec5b95e189c48d2d4879074bf43b72e7c8bc9de3768591c7240d5c7d",
+      "exported_symbols": [
+        "TianShu::IO::FileAccessMode",
+        "TianShu::IO::FileCreationMode",
+        "TianShu::IO::FileLinkPolicy",
+        "TianShu::IO::FileOpenOptions",
+        "TianShu::IO::FileErrc",
+        "TianShu::IO::FileError",
+        "TianShu::IO::FileReadResult",
+        "TianShu::IO::FileWriteResult",
+        "TianShu::IO::FileWriteError",
+        "TianShu::IO::HandleDisposition",
+        "TianShu::IO::FileCloseResult",
+        "TianShu::IO::FileIdentity",
+        "TianShu::IO::FileVersionEvidence",
+        "TianShu::IO::File"
+      ]
+    },
+    {
+      "component": "IO.FileReader",
+      "header_file": "include/tianshu/io/file_reader.hpp",
+      "header_sha256": "22e5f779751d8109d0d58b8fa622b569142250730b4ab897969006e1069c7a04",
+      "module_file": "modules/io/file_reader.cppm",
+      "module_sha256": "f442045b990cb2cc34cd3efb5edba97c483b34857c9314a54d397b2c546f9e1d",
+      "exported_symbols": [
+        "TianShu::IO::ReadResult",
+        "TianShu::IO::ReadErrc",
+        "TianShu::IO::ReadError",
+        "TianShu::IO::Reader",
+        "TianShu::IO::FileReaderOpenErrc",
+        "TianShu::IO::FileReaderOpenError",
+        "TianShu::IO::FileReaderOptions",
+        "TianShu::IO::FileReader"
+      ]
+    },
+    {
+      "component": "IO.FileMapping",
+      "header_file": "include/tianshu/io/file_mapping.hpp",
+      "header_sha256": "e6fedc6d00cb5b528f0d0e59778e56cb24f7b251899f070f15c0075348a6b763",
+      "module_file": "modules/io/file_mapping.cppm",
+      "module_sha256": "b6608e201bea1029ac0b55eb5542481ca2beb8a3044b5cf6aae9f5714c8bbe91",
+      "exported_symbols": [
+        "TianShu::IO::MappingStability",
+        "TianShu::IO::MappingErrc",
+        "TianShu::IO::MappingError",
+        "TianShu::IO::FileMappingOptions",
+        "TianShu::IO::MappedSlice",
+        "TianShu::IO::FileMapping"
+      ]
+    },
+    {
+      "component": "Memory.Budgeted",
+      "header_file": "include/tianshu/memory/budgeted.hpp",
+      "header_sha256": "d74acc2a69672534cdecd5247dcf37d5d5e32fc050a0a308196f89821819578c",
+      "module_file": "modules/resources/memory_budgeted.cppm",
+      "module_sha256": "2e95f5950e81aa9426122ed3a3b2e76c51e5a73623be00c57e9b9ee961964bfa",
+      "exported_symbols": [
+        "TianShu::Memory::AllocationStage",
+        "TianShu::Memory::AllocationErrc",
+        "TianShu::Memory::AllocationError",
+        "TianShu::Memory::BudgetProvider",
+        "TianShu::Memory::BudgetedResource"
+      ]
+    },
+    {
+      "component": "Resources.Budget",
+      "header_file": "include/tianshu/resources/budget.hpp",
+      "header_sha256": "b46c1094e09465c22f949374733f569b792325ce87711abcb4cdc49b3d594ef9",
+      "module_file": "modules/resources/budget.cppm",
+      "module_sha256": "5bd8ace808bb3dcb6d16f96b30b4783c39e8b8c955d9a196671fb6eff884a93a",
+      "exported_symbols": [
+        "TianShu::Resources::BudgetError",
+        "TianShu::Resources::BudgetSnapshot",
+        "TianShu::Resources::Charge",
+        "TianShu::Resources::Reservation",
+        "TianShu::Resources::Budget"
+      ]
+    },
+    {
+      "component": "Memory.Arena",
+      "header_file": "include/tianshu/memory/arena.hpp",
+      "header_sha256": "0a709bb92c2fe9dc5483e39f36e185c5bf19874ea093ee2a884fc102a354b471",
+      "module_file": "modules/resources/memory_arena.cppm",
+      "module_sha256": "abb86f8a2a4b4f388364f74f5a699948b3c5d7fbd26c4b2f7f2bfaf1ab690872",
+      "exported_symbols": [
+        "TianShu::Memory::ArenaError",
+        "TianShu::Memory::ArenaMark",
+        "TianShu::Memory::ArenaOptions",
+        "TianShu::Memory::Arena"
+      ]
+    },
+    {
+      "component": "IO.Writer",
+      "header_file": "include/tianshu/io/writer.hpp",
+      "header_sha256": "34a1a74f4066698d08102e9110942bb38663e9fa1fa53695a7cacbba4a945b96",
+      "module_file": "modules/io/writer.cppm",
+      "module_sha256": "153c0fa94dd6a9491c0c2d8d069a7fcf6edf1b8fe3319825fa36e80ac834bb11",
+      "exported_symbols": [
+        "TianShu::IO::WritePhase",
+        "TianShu::IO::WriteErrc",
+        "TianShu::IO::WriteError",
+        "TianShu::IO::Writer",
+        "TianShu::IO::write_all"
+      ]
+    },
+    {
+      "component": "IO.Staging",
+      "header_file": "include/tianshu/io/staging.hpp",
+      "header_sha256": "e34fa6608506483caba6c0eefa629aad78a513957673ed21ab429899b016bbc7",
+      "module_file": "modules/io/staging.cppm",
+      "module_sha256": "72fd5efa7accc80b7b2639d5e4f47e5430157b34508ee84ba09232a89ef92694",
+      "exported_symbols": [
+        "TianShu::IO::WritePhase",
+        "TianShu::IO::WriteErrc",
+        "TianShu::IO::WriteError",
+        "TianShu::IO::Writer",
+        "TianShu::IO::StagingState",
+        "TianShu::IO::StagingFailureReason",
+        "TianShu::IO::StagingFailure",
+        "TianShu::IO::DurabilityStatus",
+        "TianShu::IO::CleanupStatus",
+        "TianShu::IO::CommitReceipt",
+        "TianShu::IO::Staging"
+      ]
+    },
+    {
+      "component": "IO.FilePublication",
+      "header_file": "include/tianshu/io/file_publication.hpp",
+      "header_sha256": "2bb3da198041f86397a7e711823ba8740bab29a93f12e06b79cb41568de332e7",
+      "module_file": "modules/io/file_publication.cppm",
+      "module_sha256": "bca62f58cca53792a774563e8ef99f000c46f1beca2aeee62fac6ec44928bc60",
+      "exported_symbols": [
+        "TianShu::IO::PublicationPolicy",
+        "TianShu::IO::PublicationStatus",
+        "TianShu::IO::PublicationDurability",
+        "TianShu::IO::PublicationCleanup",
+        "TianShu::IO::PublicationErrc",
+        "TianShu::IO::PublicationWriteError",
+        "TianShu::IO::PublicationCapabilities",
+        "TianShu::IO::FilePublicationReceipt",
+        "TianShu::IO::FilePublicationOptions",
+        "TianShu::IO::FilePublication"
+      ]
+    },
+    {
+      "component": "IO.FileStaging",
+      "header_file": "include/tianshu/io/file_staging.hpp",
+      "header_sha256": "3ce9af0f7dc6e2b488bc34567db1a7c75035a35cc0c924ec42ebf14d1112f735",
+      "module_file": "modules/io/file_staging.cppm",
+      "module_sha256": "b794e1b676fafc2c46d208c685671ffb85cd1f9a439e17fe57e10c740b5e6bc5",
+      "exported_symbols": [
+        "TianShu::IO::WritePhase",
+        "TianShu::IO::WriteErrc",
+        "TianShu::IO::WriteError",
+        "TianShu::IO::Writer",
+        "TianShu::IO::StagingState",
+        "TianShu::IO::StagingFailureReason",
+        "TianShu::IO::StagingFailure",
+        "TianShu::IO::DurabilityStatus",
+        "TianShu::IO::CleanupStatus",
+        "TianShu::IO::CommitReceipt",
+        "TianShu::IO::Staging",
+        "TianShu::IO::FileStagingPolicy",
+        "TianShu::IO::FileStagingCreateErrc",
+        "TianShu::IO::FileStagingWriter",
+        "TianShu::IO::FileStaging"
+      ]
+    },
+    {
+      "component": "Resources.Hierarchy",
+      "header_file": "include/tianshu/resources/hierarchy.hpp",
+      "header_sha256": "7b53f5c67ba4c9414cb8e82c335a5dc9a24699ea7c163d9b4ee4b25b94c2409c",
+      "module_file": "modules/resources/hierarchy.cppm",
+      "module_sha256": "e747bf006de363eab09a9247aafa1f24efd8d52a1cce079f99f7120c573dac5a",
+      "exported_symbols": [
+        "TianShu::Resources::PathBudgetError",
+        "TianShu::Resources::BudgetNodeSnapshot",
+        "TianShu::Resources::PathCharge",
+        "TianShu::Resources::PathReservation",
+        "TianShu::Resources::BudgetNode"
+      ]
+    },
+    {
+      "component": "Resources.Lease",
+      "header_file": "include/tianshu/resources/lease.hpp",
+      "header_sha256": "4225527931cd68e3516eb483ead49f3493cf83a359c99db36706c28e779fb7dc",
+      "module_file": "modules/resources/lease.cppm",
+      "module_sha256": "79b060c5b720129054928ded1297cd8dd36eb56f1d2e9c861a66ea9cb7fb7f16",
+      "exported_symbols": [
+        "TianShu::Resources::LeaseState",
+        "TianShu::Resources::LeaseError",
+        "TianShu::Resources::LeaseWaitStatus",
+        "TianShu::Resources::LeaseWaitResult",
+        "TianShu::Resources::Lease",
+        "TianShu::Resources::LeaseSource"
+      ]
+    },
+    {
+      "component": "Tasks.Contract",
+      "header_file": "include/tianshu/tasks/contract.hpp",
+      "header_sha256": "5630a99633425fe511f16634e98b587d53a3d674ccc4db3b16c0a7c42bb8cbc2",
+      "module_file": "modules/concurrency/tasks_contract.cppm",
+      "module_sha256": "3a20307730111e74a14e2306dc0458c8c91f49bdff12ec2e54c2743563cbd69a",
+      "exported_symbols": [
+        "TianShu::Tasks::SubmitErrc",
+        "TianShu::Tasks::SubmitError",
+        "TianShu::Tasks::TaskStatus",
+        "TianShu::Tasks::Executor",
+        "TianShu::Tasks::TrackedExecutor",
+        "TianShu::Tasks::remaining_until",
+        "TianShu::Tasks::ClaimError",
+        "TianShu::Tasks::ResultChannel"
+      ]
+    },
+    {
+      "component": "Handles",
+      "header_file": "include/tianshu/handles.hpp",
+      "header_sha256": "430710297e44121a720c057fe7f7f025a804849086e82eb8ee47b2d399ef9c3c",
+      "module_file": "modules/resources/handles.cppm",
+      "module_sha256": "873dc9d2e02805f10f801cf53447e98ff1348b4569d19da930237b2b2b585a8f",
+      "exported_symbols": [
+        "TianShu::Resources::Lease",
+        "TianShu::HandleError",
+        "TianShu::Handle",
+        "TianShu::AcquiredHandle",
+        "TianShu::HandleTable"
+      ]
+    },
+    {
+      "component": "Tasks.Scope",
+      "header_file": "include/tianshu/tasks/scope.hpp",
+      "header_sha256": "10f2314f124e5ef8bbfc4bcdf1dd008ee76b55bf9db9c663cafd0a4b035278cd",
+      "module_file": "modules/concurrency/tasks_scope.cppm",
+      "module_sha256": "f05b12f046f0d83ff9a9c15bcf1ec7567b7c36caa46df8f160365842ab91141e",
+      "exported_symbols": [
+        "TianShu::Tasks::SubmitErrc",
+        "TianShu::Tasks::SubmitError",
+        "TianShu::Tasks::TaskStatus",
+        "TianShu::Tasks::Executor",
+        "TianShu::Tasks::TrackedExecutor",
+        "TianShu::Tasks::ScopeState",
+        "TianShu::Tasks::DrainStatus",
+        "TianShu::Tasks::DrainResult",
+        "TianShu::Tasks::TrackedStopRegistration",
+        "TianShu::Tasks::ScopeWaitHandle",
+        "TianShu::Tasks::Scope"
+      ]
+    },
+    {
+      "component": "IO.Buffered",
+      "header_file": "include/tianshu/io/buffered.hpp",
+      "header_sha256": "6e0cc5bcb682c1f733997e34f8afaee1d784c0a29caea04a98f5b70a7ad4b03e",
+      "module_file": "modules/io/buffered.cppm",
+      "module_sha256": "eb257aafe62ddf5bfd8d8e57ae29c062b64538bbc4b6bfa401c2f5a97f3239dd",
+      "exported_symbols": [
+        "TianShu::IO::ReadResult",
+        "TianShu::IO::ReadErrc",
+        "TianShu::IO::ReadError",
+        "TianShu::IO::Reader",
+        "TianShu::IO::BufferGuard",
+        "TianShu::IO::BufferedReader"
+      ]
+    },
+    {
+      "component": "SystemInfo",
+      "header_file": "include/tianshu/system_info.hpp",
+      "header_sha256": "b25a221c78359e5487f889d5daed914f53f46edeb61b200ee13e48ab0e9c24d1",
+      "module_file": "modules/platform/system_info.cppm",
+      "module_sha256": "43629b88a4e24dc016a7195f4c40667a3fdf71bc13f2adb7b38903a6c0e6510e",
+      "exported_symbols": [
+        "TianShu::System::FieldStatus",
+        "TianShu::System::SamplingContext",
+        "TianShu::System::FieldResult",
+        "TianShu::System::CpuId",
+        "TianShu::System::InstructionSetInfo",
+        "TianShu::System::Snapshot"
+      ]
+    },
+    {
+      "component": "Memory.Virtual",
+      "header_file": "include/tianshu/memory/virtual.hpp",
+      "header_sha256": "36a46364ad4f3c5ce674c3452ab37d6b8499dc73af589f42e23bbc95518ad269",
+      "module_file": "modules/platform/memory_virtual.cppm",
+      "module_sha256": "73dee8bf0be403d89e883d6fa3e19af1e1eadac03f870a939dd100661a2139fa",
+      "exported_symbols": [
+        "TianShu::Memory::VirtualMemoryErrc",
+        "TianShu::Memory::VirtualMemoryError",
+        "TianShu::Memory::PageSegmentStatus",
+        "TianShu::Memory::PageSegment",
+        "TianShu::Memory::VirtualReleaseDisposition",
+        "TianShu::Memory::VirtualReleaseResult",
+        "TianShu::Memory::PageAccessResult",
+        "TianShu::Memory::VirtualRegionStats",
+        "TianShu::Memory::VirtualRegion"
+      ]
+    },
+    {
+      "component": "Concurrency.Threads",
+      "header_file": "include/tianshu/concurrency/threads.hpp",
+      "header_sha256": "2c26e0716b028924e66e88efe4726fc64cc2586e3000176abe141acb12f76487",
+      "module_file": "modules/platform/concurrency_threads.cppm",
+      "module_sha256": "1edb5cdfcfd8e92a370ab8b2914e5e1075180d25167dc87bb61305b55fb5f2ad",
+      "exported_symbols": [
+        "TianShu::Concurrency::CpuTarget",
+        "TianShu::Concurrency::ThreadOpErrc",
+        "TianShu::Concurrency::NameLengthUnit",
+        "TianShu::Concurrency::ThreadNameOptions",
+        "TianShu::Concurrency::ThreadNameResult",
+        "TianShu::Concurrency::AffinityReadbackStatus",
+        "TianShu::Concurrency::ThreadAffinityResult",
+        "TianShu::Concurrency::set_current_thread_name",
+        "TianShu::Concurrency::get_current_thread_name",
+        "TianShu::Concurrency::set_current_thread_affinity",
+        "TianShu::Concurrency::get_current_thread_affinity",
+        "TianShu::Concurrency::set_thread_name",
+        "TianShu::Concurrency::get_thread_name",
+        "TianShu::Concurrency::set_thread_affinity",
+        "TianShu::Concurrency::get_thread_affinity"
+      ]
+    },
+    {
+      "component": "DynamicLibrary",
+      "header_file": "include/tianshu/dynamic_library.hpp",
+      "header_sha256": "59e96461d5e0049f4d1b7c1bd25279a335ac4326891088e8c8a9e9967dea9f5b",
+      "module_file": "modules/platform/dynamic_library.cppm",
+      "module_sha256": "52852bdaa08a8a2e8c0ed0213f4684fc23968425b4b9c613f6218a391f8d8b5e",
+      "exported_symbols": [
+        "TianShu::System::CompleteFunctionSignature",
+        "TianShu::System::DynamicLibraryErrc",
+        "TianShu::System::DynamicLibraryError",
+        "TianShu::System::LibraryVisibility",
+        "TianShu::System::DynamicLibraryOpenOptions",
+        "TianShu::System::UnloadPendingReport",
+        "TianShu::System::LibraryUnloadDisposition",
+        "TianShu::System::DynamicLibraryUnloadResult",
+        "TianShu::System::LibraryLoadGuard",
+        "TianShu::System::LibrarySymbol",
+        "TianShu::System::DynamicLibrary"
+      ]
+    },
+    {
+      "component": "Process",
+      "header_file": "include/tianshu/process.hpp",
+      "header_sha256": "b008f966ec9599a3c8be2ae78b30372496b91c72e526afe4e182a92a57fab514",
+      "module_file": "modules/platform/process.cppm",
+      "module_sha256": "7165a91af7b3f961fa8178e02f485e9d057c0ec5d6d41110dd63025b82993733",
+      "exported_symbols": [
+        "TianShu::System::ProcessEnvPolicy",
+        "TianShu::System::ProcessCwdPolicy",
+        "TianShu::System::InheritMode",
+        "TianShu::System::InheritSlotSpec",
+        "TianShu::System::ProcessStartErrc",
+        "TianShu::System::ProcessStartError",
+        "TianShu::System::ParentInitStatus",
+        "TianShu::System::InheritEndpointOutcome",
+        "TianShu::System::ProcessExitKind",
+        "TianShu::System::ProcessExitStatus",
+        "TianShu::System::ProcessWaitErrc",
+        "TianShu::System::ProcessWaitError",
+        "TianShu::System::TakeoverStatus",
+        "TianShu::System::ProcessStartOptions",
+        "TianShu::System::Process"
+      ]
+    },
+    {
+      "component": "IPC",
+      "header_file": "include/tianshu/ipc.hpp",
+      "header_sha256": "f3cbb0f93dbbeee53025b0ea8033002589afd4b5069488ef1e6afebd9b136e89",
+      "module_file": "modules/platform/ipc.cppm",
+      "module_sha256": "15f8441b1a82cee613c2ea8b66e43e61bec370e9e820825e79fa3464cbe9cd73",
+      "exported_symbols": [
+        "TianShu::IPC::EndpointMode",
+        "TianShu::IPC::EndpointCapabilities",
+        "TianShu::IPC::EndpointPairOptions",
+        "TianShu::IPC::IpcErrc",
+        "TianShu::IPC::IpcError",
+        "TianShu::IPC::TransferMode",
+        "TianShu::IPC::AttachmentTransferState",
+        "TianShu::IPC::LocalHandleDisposition",
+        "TianShu::IPC::AttachmentReceiptEntry",
+        "TianShu::IPC::HandleTransferReceipt",
+        "TianShu::IPC::ReceivedMessage",
+        "TianShu::IPC::Endpoint"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "version": 8,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 4,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-clang23-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/.artifacts/${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_CXX_STANDARD": "23",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CMAKE_CXX_FLAGS": "-stdlib=libstdc++",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld",
+        "CMAKE_MODULE_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "TIANSHU_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "linux-clang23-debug",
+      "displayName": "Linux Clang 23 Debug (Modules + Headers)",
+      "inherits": "linux-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "TIANSHU_ENABLE_MODULES": "ON"
+      }
+    },
+    {
+      "name": "linux-clang23-release",
+      "displayName": "Linux Clang 23 Release (Modules + Headers)",
+      "inherits": "linux-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "TIANSHU_ENABLE_MODULES": "ON"
+      }
+    },
+    {
+      "name": "linux-clang23-headers",
+      "displayName": "Linux Clang 23 Headers Only (No Module Scan)",
+      "inherits": "linux-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "TIANSHU_ENABLE_MODULES": "OFF"
+      }
+    },
+    {
+      "name": "linux-clang23-asan",
+      "displayName": "Linux Clang 23 ASan + UBSan",
+      "inherits": "linux-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "TIANSHU_ENABLE_MODULES": "ON",
+        "CMAKE_CXX_FLAGS": "-stdlib=libstdc++ -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld -fsanitize=address,undefined -fno-sanitize-recover=all",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld -fsanitize=address,undefined -fno-sanitize-recover=all"
+      }
+    },
+    {
+      "name": "linux-clang23-tsan",
+      "displayName": "Linux Clang 23 TSan",
+      "inherits": "linux-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "TIANSHU_ENABLE_MODULES": "ON",
+        "CMAKE_CXX_FLAGS": "-stdlib=libstdc++ -fsanitize=thread -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld -fsanitize=thread",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld -fsanitize=thread"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-clang23-debug",
+      "configurePreset": "linux-clang23-debug"
+    },
+    {
+      "name": "linux-clang23-release",
+      "configurePreset": "linux-clang23-release"
+    },
+    {
+      "name": "linux-clang23-headers",
+      "configurePreset": "linux-clang23-headers"
+    },
+    {
+      "name": "linux-clang23-asan",
+      "configurePreset": "linux-clang23-asan"
+    },
+    {
+      "name": "linux-clang23-tsan",
+      "configurePreset": "linux-clang23-tsan"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-clang23-debug",
+      "configurePreset": "linux-clang23-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang23-release",
+      "configurePreset": "linux-clang23-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang23-headers",
+      "configurePreset": "linux-clang23-headers",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang23-asan",
+      "configurePreset": "linux-clang23-asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang23-tsan",
+      "configurePreset": "linux-clang23-tsan",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

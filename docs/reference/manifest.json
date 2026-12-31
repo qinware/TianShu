@@ -1,0 +1,725 @@
+{
+  "schema_version": "1.0",
+  "version": "0.1.0",
+  "definition_snapshot": "224c359",
+  "toolchain_baseline_linux": "Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5 (C++23)",
+  "public_component_count": 25,
+  "optional_bridges": [
+    {
+      "name": "Process+IPC",
+      "export_file": "TianShuBridge_ProcessIPCTargets.cmake",
+      "target": "TianShu::Internal.ProcessIPCBridge",
+      "required_components": [
+        "Process",
+        "IPC"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    }
+  ],
+  "excluded_non_public_responsibilities": [
+    {
+      "component": "IO.MemoryReader",
+      "scope": "example",
+      "location": "examples/io/memory_reader.hpp"
+    },
+    {
+      "component": "Diagnostics",
+      "scope": "test_support",
+      "location": "tests/support/diagnostics/diagnostics.hpp"
+    },
+    {
+      "component": "Memory.Tracked",
+      "scope": "test_support",
+      "location": "tests/support/memory_tracked/memory_tracked.hpp"
+    },
+    {
+      "component": "Collections.Slots",
+      "scope": "internal",
+      "location": "src/storage/slots_internal.hpp"
+    }
+  ],
+  "components": [
+    {
+      "component": "IO.Reader",
+      "layer": "neutral",
+      "header": "tianshu/io/reader.hpp",
+      "module": "TianShu.IO.Reader",
+      "cmake_header_target": "TianShu::Headers.IO.Reader",
+      "cmake_module_target": "TianShu::IO.Reader",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#ioreader",
+      "exported_symbols": [
+        "TianShu::IO::ReadResult",
+        "TianShu::IO::ReadErrc",
+        "TianShu::IO::ReadError",
+        "TianShu::IO::Reader",
+        "TianShu::IO::read_exact"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Text.Utf",
+      "layer": "neutral",
+      "header": "tianshu/text/utf.hpp",
+      "module": "TianShu.Text.Utf",
+      "cmake_header_target": "TianShu::Headers.Text.Utf",
+      "cmake_module_target": "TianShu::Text.Utf",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/storage.md#textutf",
+      "exported_symbols": [
+        "TianShu::Text::Utf::TranscodeStatus",
+        "TianShu::Text::Utf::OffsetMapping",
+        "TianShu::Text::Utf::TranscodeResult",
+        "TianShu::Text::Utf::validate",
+        "TianShu::Text::Utf::transcode",
+        "TianShu::Text::Utf::map_input_offset"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Buffers",
+      "layer": "neutral",
+      "header": "tianshu/buffers.hpp",
+      "module": "TianShu.Buffers",
+      "cmake_header_target": "TianShu::Headers.Buffers",
+      "cmake_module_target": "TianShu::Buffers",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/storage.md#buffers",
+      "exported_symbols": [
+        "TianShu::Buffers::BufferError",
+        "TianShu::Buffers::Buffer"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.Files",
+      "layer": "platform",
+      "header": "tianshu/io/files.hpp",
+      "module": "TianShu.IO.Files",
+      "cmake_header_target": "TianShu::Headers.IO.Files",
+      "cmake_module_target": "TianShu::IO.Files",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#iofiles",
+      "exported_symbols": [
+        "TianShu::IO::FileAccessMode",
+        "TianShu::IO::FileCreationMode",
+        "TianShu::IO::FileLinkPolicy",
+        "TianShu::IO::FileOpenOptions",
+        "TianShu::IO::FileErrc",
+        "TianShu::IO::FileError",
+        "TianShu::IO::FileReadResult",
+        "TianShu::IO::FileWriteResult",
+        "TianShu::IO::FileWriteError",
+        "TianShu::IO::HandleDisposition",
+        "TianShu::IO::FileCloseResult",
+        "TianShu::IO::FileIdentity",
+        "TianShu::IO::FileVersionEvidence",
+        "TianShu::IO::File"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.FileReader",
+      "layer": "adapter",
+      "header": "tianshu/io/file_reader.hpp",
+      "module": "TianShu.IO.FileReader",
+      "cmake_header_target": "TianShu::Headers.IO.FileReader",
+      "cmake_module_target": "TianShu::IO.FileReader",
+      "interface_dependencies": [
+        "IO.Reader"
+      ],
+      "implementation_dependencies": [
+        "IO.Files"
+      ],
+      "reference_doc": "docs/reference/io.md#iofilereader",
+      "exported_symbols": [
+        "TianShu::IO::ReadResult",
+        "TianShu::IO::ReadErrc",
+        "TianShu::IO::ReadError",
+        "TianShu::IO::Reader",
+        "TianShu::IO::FileReaderOpenErrc",
+        "TianShu::IO::FileReaderOpenError",
+        "TianShu::IO::FileReaderOptions",
+        "TianShu::IO::FileReader"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.FileMapping",
+      "layer": "platform",
+      "header": "tianshu/io/file_mapping.hpp",
+      "module": "TianShu.IO.FileMapping",
+      "cmake_header_target": "TianShu::Headers.IO.FileMapping",
+      "cmake_module_target": "TianShu::IO.FileMapping",
+      "interface_dependencies": [
+        "IO.Files"
+      ],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#iofilemapping",
+      "exported_symbols": [
+        "TianShu::IO::MappingStability",
+        "TianShu::IO::MappingErrc",
+        "TianShu::IO::MappingError",
+        "TianShu::IO::FileMappingOptions",
+        "TianShu::IO::MappedSlice",
+        "TianShu::IO::FileMapping"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Memory.Budgeted",
+      "layer": "neutral",
+      "header": "tianshu/memory/budgeted.hpp",
+      "module": "TianShu.Memory.Budgeted",
+      "cmake_header_target": "TianShu::Headers.Memory.Budgeted",
+      "cmake_module_target": "TianShu::Memory.Budgeted",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/resources.md#memorybudgeted",
+      "exported_symbols": [
+        "TianShu::Memory::AllocationStage",
+        "TianShu::Memory::AllocationErrc",
+        "TianShu::Memory::AllocationError",
+        "TianShu::Memory::BudgetProvider",
+        "TianShu::Memory::BudgetedResource"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Resources.Budget",
+      "layer": "neutral",
+      "header": "tianshu/resources/budget.hpp",
+      "module": "TianShu.Resources.Budget",
+      "cmake_header_target": "TianShu::Headers.Resources.Budget",
+      "cmake_module_target": "TianShu::Resources.Budget",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/resources.md#resourcesbudget",
+      "exported_symbols": [
+        "TianShu::Resources::BudgetError",
+        "TianShu::Resources::BudgetSnapshot",
+        "TianShu::Resources::Charge",
+        "TianShu::Resources::Reservation",
+        "TianShu::Resources::Budget"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Memory.Arena",
+      "layer": "neutral",
+      "header": "tianshu/memory/arena.hpp",
+      "module": "TianShu.Memory.Arena",
+      "cmake_header_target": "TianShu::Headers.Memory.Arena",
+      "cmake_module_target": "TianShu::Memory.Arena",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/resources.md#memoryarena",
+      "exported_symbols": [
+        "TianShu::Memory::ArenaError",
+        "TianShu::Memory::ArenaMark",
+        "TianShu::Memory::ArenaOptions",
+        "TianShu::Memory::Arena"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.Writer",
+      "layer": "neutral",
+      "header": "tianshu/io/writer.hpp",
+      "module": "TianShu.IO.Writer",
+      "cmake_header_target": "TianShu::Headers.IO.Writer",
+      "cmake_module_target": "TianShu::IO.Writer",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#iowriter",
+      "exported_symbols": [
+        "TianShu::IO::WritePhase",
+        "TianShu::IO::WriteErrc",
+        "TianShu::IO::WriteError",
+        "TianShu::IO::Writer",
+        "TianShu::IO::write_all"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.Staging",
+      "layer": "neutral",
+      "header": "tianshu/io/staging.hpp",
+      "module": "TianShu.IO.Staging",
+      "cmake_header_target": "TianShu::Headers.IO.Staging",
+      "cmake_module_target": "TianShu::IO.Staging",
+      "interface_dependencies": [
+        "IO.Writer"
+      ],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#iostaging",
+      "exported_symbols": [
+        "TianShu::IO::WritePhase",
+        "TianShu::IO::WriteErrc",
+        "TianShu::IO::WriteError",
+        "TianShu::IO::Writer",
+        "TianShu::IO::StagingState",
+        "TianShu::IO::StagingFailureReason",
+        "TianShu::IO::StagingFailure",
+        "TianShu::IO::DurabilityStatus",
+        "TianShu::IO::CleanupStatus",
+        "TianShu::IO::CommitReceipt",
+        "TianShu::IO::Staging"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.FilePublication",
+      "layer": "platform",
+      "header": "tianshu/io/file_publication.hpp",
+      "module": "TianShu.IO.FilePublication",
+      "cmake_header_target": "TianShu::Headers.IO.FilePublication",
+      "cmake_module_target": "TianShu::IO.FilePublication",
+      "interface_dependencies": [
+        "IO.Files"
+      ],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#iofilepublication",
+      "exported_symbols": [
+        "TianShu::IO::PublicationPolicy",
+        "TianShu::IO::PublicationStatus",
+        "TianShu::IO::PublicationDurability",
+        "TianShu::IO::PublicationCleanup",
+        "TianShu::IO::PublicationErrc",
+        "TianShu::IO::PublicationWriteError",
+        "TianShu::IO::PublicationCapabilities",
+        "TianShu::IO::FilePublicationReceipt",
+        "TianShu::IO::FilePublicationOptions",
+        "TianShu::IO::FilePublication"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.FileStaging",
+      "layer": "adapter",
+      "header": "tianshu/io/file_staging.hpp",
+      "module": "TianShu.IO.FileStaging",
+      "cmake_header_target": "TianShu::Headers.IO.FileStaging",
+      "cmake_module_target": "TianShu::IO.FileStaging",
+      "interface_dependencies": [
+        "IO.Staging",
+        "IO.Writer"
+      ],
+      "implementation_dependencies": [
+        "IO.FilePublication"
+      ],
+      "reference_doc": "docs/reference/io.md#iofilestaging",
+      "exported_symbols": [
+        "TianShu::IO::WritePhase",
+        "TianShu::IO::WriteErrc",
+        "TianShu::IO::WriteError",
+        "TianShu::IO::Writer",
+        "TianShu::IO::StagingState",
+        "TianShu::IO::StagingFailureReason",
+        "TianShu::IO::StagingFailure",
+        "TianShu::IO::DurabilityStatus",
+        "TianShu::IO::CleanupStatus",
+        "TianShu::IO::CommitReceipt",
+        "TianShu::IO::Staging",
+        "TianShu::IO::FileStagingPolicy",
+        "TianShu::IO::FileStagingCreateErrc",
+        "TianShu::IO::FileStagingWriter",
+        "TianShu::IO::FileStaging"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Resources.Hierarchy",
+      "layer": "neutral",
+      "header": "tianshu/resources/hierarchy.hpp",
+      "module": "TianShu.Resources.Hierarchy",
+      "cmake_header_target": "TianShu::Headers.Resources.Hierarchy",
+      "cmake_module_target": "TianShu::Resources.Hierarchy",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/resources.md#resourceshierarchy",
+      "exported_symbols": [
+        "TianShu::Resources::PathBudgetError",
+        "TianShu::Resources::BudgetNodeSnapshot",
+        "TianShu::Resources::PathCharge",
+        "TianShu::Resources::PathReservation",
+        "TianShu::Resources::BudgetNode"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Resources.Lease",
+      "layer": "neutral",
+      "header": "tianshu/resources/lease.hpp",
+      "module": "TianShu.Resources.Lease",
+      "cmake_header_target": "TianShu::Headers.Resources.Lease",
+      "cmake_module_target": "TianShu::Resources.Lease",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/resources.md#resourceslease",
+      "exported_symbols": [
+        "TianShu::Resources::LeaseState",
+        "TianShu::Resources::LeaseError",
+        "TianShu::Resources::LeaseWaitStatus",
+        "TianShu::Resources::LeaseWaitResult",
+        "TianShu::Resources::Lease",
+        "TianShu::Resources::LeaseSource"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Tasks.Contract",
+      "layer": "neutral",
+      "header": "tianshu/tasks/contract.hpp",
+      "module": "TianShu.Tasks.Contract",
+      "cmake_header_target": "TianShu::Headers.Tasks.Contract",
+      "cmake_module_target": "TianShu::Tasks.Contract",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/concurrency.md#taskscontract",
+      "exported_symbols": [
+        "TianShu::Tasks::SubmitErrc",
+        "TianShu::Tasks::SubmitError",
+        "TianShu::Tasks::TaskStatus",
+        "TianShu::Tasks::Executor",
+        "TianShu::Tasks::TrackedExecutor",
+        "TianShu::Tasks::remaining_until",
+        "TianShu::Tasks::ClaimError",
+        "TianShu::Tasks::ResultChannel"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Handles",
+      "layer": "neutral",
+      "header": "tianshu/handles.hpp",
+      "module": "TianShu.Handles",
+      "cmake_header_target": "TianShu::Headers.Handles",
+      "cmake_module_target": "TianShu::Handles",
+      "interface_dependencies": [
+        "Resources.Lease"
+      ],
+      "implementation_dependencies": [
+        "Collections.Slots"
+      ],
+      "reference_doc": "docs/reference/resources.md#handles",
+      "exported_symbols": [
+        "TianShu::Resources::Lease",
+        "TianShu::HandleError",
+        "TianShu::Handle",
+        "TianShu::AcquiredHandle",
+        "TianShu::HandleTable"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Tasks.Scope",
+      "layer": "neutral",
+      "header": "tianshu/tasks/scope.hpp",
+      "module": "TianShu.Tasks.Scope",
+      "cmake_header_target": "TianShu::Headers.Tasks.Scope",
+      "cmake_module_target": "TianShu::Tasks.Scope",
+      "interface_dependencies": [
+        "Tasks.Contract"
+      ],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/concurrency.md#tasksscope",
+      "exported_symbols": [
+        "TianShu::Tasks::SubmitErrc",
+        "TianShu::Tasks::SubmitError",
+        "TianShu::Tasks::TaskStatus",
+        "TianShu::Tasks::Executor",
+        "TianShu::Tasks::TrackedExecutor",
+        "TianShu::Tasks::ScopeState",
+        "TianShu::Tasks::DrainStatus",
+        "TianShu::Tasks::DrainResult",
+        "TianShu::Tasks::TrackedStopRegistration",
+        "TianShu::Tasks::ScopeWaitHandle",
+        "TianShu::Tasks::Scope"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IO.Buffered",
+      "layer": "neutral",
+      "header": "tianshu/io/buffered.hpp",
+      "module": "TianShu.IO.Buffered",
+      "cmake_header_target": "TianShu::Headers.IO.Buffered",
+      "cmake_module_target": "TianShu::IO.Buffered",
+      "interface_dependencies": [
+        "IO.Reader"
+      ],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/io.md#iobuffered",
+      "exported_symbols": [
+        "TianShu::IO::ReadResult",
+        "TianShu::IO::ReadErrc",
+        "TianShu::IO::ReadError",
+        "TianShu::IO::Reader",
+        "TianShu::IO::BufferGuard",
+        "TianShu::IO::BufferedReader"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "SystemInfo",
+      "layer": "platform",
+      "header": "tianshu/system_info.hpp",
+      "module": "TianShu.SystemInfo",
+      "cmake_header_target": "TianShu::Headers.SystemInfo",
+      "cmake_module_target": "TianShu::SystemInfo",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/system.md#systeminfo",
+      "exported_symbols": [
+        "TianShu::System::FieldStatus",
+        "TianShu::System::SamplingContext",
+        "TianShu::System::FieldResult",
+        "TianShu::System::CpuId",
+        "TianShu::System::InstructionSetInfo",
+        "TianShu::System::Snapshot"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Memory.Virtual",
+      "layer": "platform",
+      "header": "tianshu/memory/virtual.hpp",
+      "module": "TianShu.Memory.Virtual",
+      "cmake_header_target": "TianShu::Headers.Memory.Virtual",
+      "cmake_module_target": "TianShu::Memory.Virtual",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/system.md#memoryvirtual",
+      "exported_symbols": [
+        "TianShu::Memory::VirtualMemoryErrc",
+        "TianShu::Memory::VirtualMemoryError",
+        "TianShu::Memory::PageSegmentStatus",
+        "TianShu::Memory::PageSegment",
+        "TianShu::Memory::VirtualReleaseDisposition",
+        "TianShu::Memory::VirtualReleaseResult",
+        "TianShu::Memory::PageAccessResult",
+        "TianShu::Memory::VirtualRegionStats",
+        "TianShu::Memory::VirtualRegion"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Concurrency.Threads",
+      "layer": "platform",
+      "header": "tianshu/concurrency/threads.hpp",
+      "module": "TianShu.Concurrency.Threads",
+      "cmake_header_target": "TianShu::Headers.Concurrency.Threads",
+      "cmake_module_target": "TianShu::Concurrency.Threads",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/concurrency.md#concurrencythreads",
+      "exported_symbols": [
+        "TianShu::Concurrency::CpuTarget",
+        "TianShu::Concurrency::ThreadOpErrc",
+        "TianShu::Concurrency::NameLengthUnit",
+        "TianShu::Concurrency::ThreadNameOptions",
+        "TianShu::Concurrency::ThreadNameResult",
+        "TianShu::Concurrency::AffinityReadbackStatus",
+        "TianShu::Concurrency::ThreadAffinityResult",
+        "TianShu::Concurrency::set_current_thread_name",
+        "TianShu::Concurrency::get_current_thread_name",
+        "TianShu::Concurrency::set_current_thread_affinity",
+        "TianShu::Concurrency::get_current_thread_affinity",
+        "TianShu::Concurrency::set_thread_name",
+        "TianShu::Concurrency::get_thread_name",
+        "TianShu::Concurrency::set_thread_affinity",
+        "TianShu::Concurrency::get_thread_affinity"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "DynamicLibrary",
+      "layer": "platform",
+      "header": "tianshu/dynamic_library.hpp",
+      "module": "TianShu.DynamicLibrary",
+      "cmake_header_target": "TianShu::Headers.DynamicLibrary",
+      "cmake_module_target": "TianShu::DynamicLibrary",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/system.md#dynamiclibrary",
+      "exported_symbols": [
+        "TianShu::System::CompleteFunctionSignature",
+        "TianShu::System::DynamicLibraryErrc",
+        "TianShu::System::DynamicLibraryError",
+        "TianShu::System::LibraryVisibility",
+        "TianShu::System::DynamicLibraryOpenOptions",
+        "TianShu::System::UnloadPendingReport",
+        "TianShu::System::LibraryUnloadDisposition",
+        "TianShu::System::DynamicLibraryUnloadResult",
+        "TianShu::System::LibraryLoadGuard",
+        "TianShu::System::LibrarySymbol",
+        "TianShu::System::DynamicLibrary"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "Process",
+      "layer": "platform",
+      "header": "tianshu/process.hpp",
+      "module": "TianShu.Process",
+      "cmake_header_target": "TianShu::Headers.Process",
+      "cmake_module_target": "TianShu::Process",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/system.md#process",
+      "exported_symbols": [
+        "TianShu::System::ProcessEnvPolicy",
+        "TianShu::System::ProcessCwdPolicy",
+        "TianShu::System::InheritMode",
+        "TianShu::System::InheritSlotSpec",
+        "TianShu::System::ProcessStartErrc",
+        "TianShu::System::ProcessStartError",
+        "TianShu::System::ParentInitStatus",
+        "TianShu::System::InheritEndpointOutcome",
+        "TianShu::System::ProcessExitKind",
+        "TianShu::System::ProcessExitStatus",
+        "TianShu::System::ProcessWaitErrc",
+        "TianShu::System::ProcessWaitError",
+        "TianShu::System::TakeoverStatus",
+        "TianShu::System::ProcessStartOptions",
+        "TianShu::System::Process"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    },
+    {
+      "component": "IPC",
+      "layer": "platform",
+      "header": "tianshu/ipc.hpp",
+      "module": "TianShu.IPC",
+      "cmake_header_target": "TianShu::Headers.IPC",
+      "cmake_module_target": "TianShu::IPC",
+      "interface_dependencies": [],
+      "implementation_dependencies": [],
+      "reference_doc": "docs/reference/system.md#ipc",
+      "exported_symbols": [
+        "TianShu::IPC::EndpointMode",
+        "TianShu::IPC::EndpointCapabilities",
+        "TianShu::IPC::EndpointPairOptions",
+        "TianShu::IPC::IpcErrc",
+        "TianShu::IPC::IpcError",
+        "TianShu::IPC::TransferMode",
+        "TianShu::IPC::AttachmentTransferState",
+        "TianShu::IPC::LocalHandleDisposition",
+        "TianShu::IPC::AttachmentReceiptEntry",
+        "TianShu::IPC::HandleTransferReceipt",
+        "TianShu::IPC::ReceivedMessage",
+        "TianShu::IPC::Endpoint"
+      ],
+      "platform_status": {
+        "Linux": "verified",
+        "macOS": "pending",
+        "Windows": "pending"
+      }
+    }
+  ]
+}

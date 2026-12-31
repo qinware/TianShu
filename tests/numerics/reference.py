@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from types import MappingProxyType
 
 import flint
 from flint import arb, ctx
@@ -18,7 +19,8 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "reference-v1.jsonl"
 SUPPLEMENT = HERE / "reference-04.jsonl"
 INCREMENT = HERE / "reference-05.jsonl"
-REVISION = "C30@baseline-20261231-05"
+REVISION = "C30@baseline-20261231-06"
+MANIFEST = HERE / "reference-06.json"
 FILES = {3: DATA, 4: SUPPLEMENT, 5: INCREMENT}
 COUNTS = {3: 94, 4: 5, 5: 1}
 DEFINITIONS = HERE.parents[1] / "docs/developments/foundation"
@@ -154,15 +156,21 @@ def backcheck(row, point, direction):
     return record
 
 
+def method(tag):
+    if tag in GENERAL:
+        return "integral"
+    if tag == "R36":
+        return "arb.gamma_upper_regularized"
+    if tag == "R43":
+        return "bounded_bisection_gamma_upper"
+    return "analytic"
+
+
 def numeric_reference(row, *, history=None):
     args = {k: value(v) for k, v in row["args"].items()}
     quantile = "p" in args
     tag = group(row)
-    result = {"precision": ctx.prec, "method": "integral" if tag in GENERAL else "analytic"}
-    if tag == "R36":
-        result["method"] = "arb.gamma_upper_regularized"
-    if tag == "R43":
-        result["method"] = "bounded_bisection_gamma_upper"
+    result = {"precision": ctx.prec, "method": method(tag)}
     if quantile:
         z = inverse(row, arb(args["p"]))
         if z is None:
@@ -241,12 +249,52 @@ def cases(version):
 
 
 def storage_line(row, version):
-    # 原两份文件的回代记录从父行和文件头继承身份。字节核对后才交付完整记录。
+    # 保持三份原件的存储身份。只有在核实原件后才以 06 身份交给比较器。
     expected = row["expected"]
-    if version < 5 and "backcheck" in expected:
-        old = {k: v for k, v in expected["backcheck"].items() if k not in binding(row)}
+    if "backcheck" in expected:
+        old = expected["backcheck"].copy()
+        if version < 5:
+            for key in binding(row):
+                del old[key]
+        else:
+            old["baseline"] = f"C30@baseline-20261231-{version:02}"
         row = dict(row, expected=dict(expected, backcheck=old))
     return encode(row)
+
+
+def manifest(payloads):
+    return {
+        "baseline": REVISION,
+        "definition_sha256": {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (DEFINITIONS / f"c30-baseline-20261231-{v:02}.md" for v in range(1, 7))
+        },
+        "data": {FILES[v].name: {"cases": COUNTS[v], "sha256": hashlib.sha256(raw).hexdigest()}
+                 for v, raw in payloads.items()},
+    }
+
+
+def trusted_snapshot():
+    """从核实过的原始字节取得只读行。不得从传入批次或观察记录建立预期。"""
+    try:
+        payloads = {v: path.read_bytes() for v, path in FILES.items()}
+        if MANIFEST.read_bytes() != (encode(manifest(payloads)) + "\n").encode("utf-8"):
+            raise ReferenceMismatch("06 清单与冻结定义或参考原件不符")
+        frozen = {}
+        for version, raw in payloads.items():
+            first, *lines = raw.splitlines()
+            if first != encode(header(version)).encode("utf-8") or len(lines) != COUNTS[version]:
+                raise ReferenceMismatch("冻结文件头或条数不符")
+            for line in lines:
+                row = json.loads(line)
+                if row["id"] in frozen:
+                    raise ReferenceMismatch("冻结编号重复")
+                if "backcheck" in row["expected"]:
+                    row["expected"]["backcheck"].update(binding(row))
+                frozen[row["id"]] = encode(row)
+        return MappingProxyType(frozen)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ReferenceMismatch(f"无法读取 06 参考快照 {exc}") from exc
 
 
 def generate(path, version):
@@ -277,9 +325,10 @@ def read(path, version=3):
 
 
 def read_revision():
+    frozen = trusted_snapshot()
     records = [row for version, path in FILES.items() for row in read(path, version)]
-    if len({row["id"] for row in records}) != sum(COUNTS.values()):
-        raise ReferenceMismatch("05 版清单缺项或编号重复")
+    if {row["id"]: encode(row) for row in records} != frozen or len(records) != len(frozen):
+        raise ReferenceMismatch("06 复算结果与可信快照不符")
     return records
 
 

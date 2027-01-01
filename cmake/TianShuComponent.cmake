@@ -25,7 +25,7 @@ function(tianshu_add_public_component)
     cmake_parse_arguments(ARG
         "HEADER_ONLY"
         "NAME;MODULE_FILE"
-        "HEADERS;SOURCES;PUBLIC_DEPS;IMPL_DEPS;PRIVATE_LIBS;PRIVATE_INCLUDES"
+        "HEADERS;SOURCES;PUBLIC_DEPS;IMPL_DEPS;PRIVATE_LIBS;PRIVATE_INCLUDES;PRIVATE_COMPILE_OPTIONS"
         ${ARGN}
     )
 
@@ -63,9 +63,13 @@ function(tianshu_add_public_component)
     target_sources(${_hdr_target}
         ${_vis}
             FILE_SET HEADERS
-            BASE_DIRS "${CMAKE_SOURCE_DIR}/include"
+            BASE_DIRS "${PROJECT_SOURCE_DIR}/include"
             FILES ${ARG_HEADERS}
     )
+
+    if(ARG_PRIVATE_COMPILE_OPTIONS AND NOT _vis STREQUAL "INTERFACE")
+        target_compile_options(${_hdr_target} PRIVATE ${ARG_PRIVATE_COMPILE_OPTIONS})
+    endif()
 
     if(ARG_PRIVATE_INCLUDES AND NOT _vis STREQUAL "INTERFACE")
         target_include_directories(${_hdr_target} PRIVATE ${ARG_PRIVATE_INCLUDES})
@@ -123,10 +127,13 @@ function(tianshu_add_public_component)
         )
         target_compile_features(${_mod_target} PUBLIC cxx_std_23)
         tianshu_apply_warnings(${_mod_target} PRIVATE)
+        if(ARG_PRIVATE_COMPILE_OPTIONS)
+            target_compile_options(${_mod_target} PRIVATE ${ARG_PRIVATE_COMPILE_OPTIONS})
+        endif()
         target_sources(${_mod_target}
             PUBLIC
                 FILE_SET CXX_MODULES
-                BASE_DIRS "${CMAKE_SOURCE_DIR}/modules"
+                BASE_DIRS "${PROJECT_SOURCE_DIR}/modules"
                 FILES "${ARG_MODULE_FILE}"
         )
         # Share the exact same header declaration and compiled non-inline implementation

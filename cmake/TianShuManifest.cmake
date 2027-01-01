@@ -28,6 +28,7 @@ set(TIANSHU_ALL_PUBLIC_COMPONENTS
     DynamicLibrary
     Process
     IPC
+    Numerics
 )
 
 set(TIANSHU_ALL_INTERNAL_RESPONSIBILITIES
@@ -67,8 +68,9 @@ set(TIANSHU_INTERFACE_DEPS_Concurrency.Threads "")
 set(TIANSHU_INTERFACE_DEPS_DynamicLibrary "")
 set(TIANSHU_INTERFACE_DEPS_Process "")
 set(TIANSHU_INTERFACE_DEPS_IPC "")
+set(TIANSHU_INTERFACE_DEPS_Numerics "")
 
-# Direct implementation dependencies (3 total across all 29 internal responsibilities)
+# Direct implementation dependencies (3 total across all 30 internal responsibilities)
 set(TIANSHU_IMPL_DEPS_IO.Reader "")
 set(TIANSHU_IMPL_DEPS_Text.Utf "")
 set(TIANSHU_IMPL_DEPS_Buffers "")
@@ -98,6 +100,7 @@ set(TIANSHU_IMPL_DEPS_Concurrency.Threads "")
 set(TIANSHU_IMPL_DEPS_DynamicLibrary "")
 set(TIANSHU_IMPL_DEPS_Process "")
 set(TIANSHU_IMPL_DEPS_IPC "")
+set(TIANSHU_IMPL_DEPS_Numerics "")
 
 # Architectural layers for static direction checks
 set(TIANSHU_LAYER_IO.Reader "neutral")
@@ -129,6 +132,7 @@ set(TIANSHU_LAYER_Concurrency.Threads "platform")
 set(TIANSHU_LAYER_DynamicLibrary "platform")
 set(TIANSHU_LAYER_Process "platform")
 set(TIANSHU_LAYER_IPC "platform")
+set(TIANSHU_LAYER_Numerics "neutral")
 
 function(tianshu_resolve_closure requested out_var)
     set(_all_valid ${TIANSHU_ALL_PUBLIC_COMPONENTS} ${TIANSHU_ALL_INTERNAL_RESPONSIBILITIES})

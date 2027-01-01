@@ -2,11 +2,13 @@
 
 [工程规范](../engineering/overview.md) · [API 文档维护](../engineering/api-docs.md) · [组件登记表](../modules/overview.md) · [名称归属](../architecture/namespaces.md) · [兼容性基线](compatibility.md)
 
-**版本绑定**：`0.1.0` · **定义快照**：`224c359` · **已验收平台**：`Linux x86_64`（Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5，Debug / Release / Headers-only / ASan+UBSan / TSan） · **待验收平台**：`macOS`、`Windows`
+**历史基线（S0–S6）**：`0.1.0` · **定义快照**：`224c359` · **已验收平台**：`Linux x86_64`（25 项组件，清单见 [manifest.json](manifest.json)，声明快照见 [v0.1.0-linux-clang23.json](snapshots/v0.1.0-linux-clang23.json)，原文件只读保留）
 
-本索引覆盖所有 25 项可安装公开组件。每项组件同时提供自包含 C++23 头文件（`TianShu::Headers.<Comp>`）与 C++23 命名模块（`TianShu::<Comp>`），两者共享唯一公共声明和同一份非内联编译实现。机器可校验清单见 [manifest.json](manifest.json)，声明快照见 [v0.1.0-linux-clang23.json](snapshots/v0.1.0-linux-clang23.json)。
+**增量候选（S7 / C30）**：`0.2.0-c30` · **定义快照**：`product-20261231-01` · **候选标识**：`linux-clang23-0.2.0-c30` · **已验收平台**：`Linux x86_64`（26 项公开组件，含独立中立组件 `Numerics`，Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5 + glibc 2.43，Debug / Release / Headers-only / ASan+UBSan / TSan） · **待验收平台**：`macOS`、`Windows`
 
-## 1. 公开组件总表（25 项）
+本索引覆盖所有 26 项可安装公开组件（原 25 项 S0–S6 + 新增 `Numerics`）。每项组件同时提供自包含 C++23 头文件（`TianShu::Headers.<Comp>`）与 C++23 命名模块（`TianShu::<Comp>`），两者共享唯一公共声明和同一份非内联编译实现。包含 `Numerics` 的版本化机器清单见 [manifest-v0.2.0-c30.json](manifest-v0.2.0-c30.json)，逐重载声明快照见 [v0.2.0-c30-linux-clang23.json](snapshots/v0.2.0-c30-linux-clang23.json)。
+
+## 1. 公开组件总表（26 项）
 
 | 组件名 | 命名空间 | 头文件 | 命名模块 | CMake 目标（头 / 模块） | 参考页 | Linux 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -35,6 +37,7 @@
 | `DynamicLibrary` | `TianShu::System` | `<tianshu/dynamic_library.hpp>` | `TianShu.DynamicLibrary` | `TianShu::Headers.DynamicLibrary` / `TianShu::DynamicLibrary` | [系统与通信参考](system.md#dynamiclibrary) | 已验收 |
 | `Process` | `TianShu::System` | `<tianshu/process.hpp>` | `TianShu.Process` | `TianShu::Headers.Process` / `TianShu::Process` | [系统与通信参考](system.md#process) | 已验收 |
 | `IPC` | `TianShu::IPC` | `<tianshu/ipc.hpp>` | `TianShu.IPC` | `TianShu::Headers.IPC` / `TianShu::IPC` | [系统与通信参考](system.md#ipc) | 已验收 |
+| `Numerics` | `TianShu::Numerics` | `<tianshu/numerics.hpp>` | `TianShu.Numerics` | `TianShu::Headers.Numerics` / `TianShu::Numerics` | [数值计算参考](numerics.md#numerics) | 已验收（`0.2.0-c30`） |
 
 ## 2. 可选联合桥接与非公开职责边界
 

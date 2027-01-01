@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from copy import deepcopy
 from fractions import Fraction
 from math import isfinite
+from pathlib import Path
 
 from flint import arb, ctx
 
@@ -386,8 +387,31 @@ def replay(rows, *, full=True):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", nargs=2, action="append", metavar=("ID", "HEX"))
+    parser.add_argument("--observations", type=Path, help="接收独立 C++ 观察 JSON（C30/06）")
+    parser.add_argument("--full", action="store_true", help="配合 --observations 要求覆盖全部产品样本")
     parser.add_argument("--report", action="store_true", help="向标准输出写入逐候选和分组 JSON")
     args = parser.parse_args()
+    if args.observations is not None:
+        import product_reference
+        try:
+            payload = json.loads(args.observations.read_text(encoding="utf-8"))
+            report = product_reference.verify_external_observations(payload, require_full=args.full)
+            if args.report:
+                print(reference.encode(report))
+            else:
+                cov = report["coverage"]
+                failed = [r for r in report["records"] if not r["accepted"]]
+                print(
+                    f"外部 C++ 观察重放（{report['meta']['entry']} / {report['meta']['build']}）: "
+                    f"accepted={report['accepted']}, pending={report['pending']}, "
+                    f"observed={cov['observed']}/{cov['required']}, "
+                    f"failed={len(failed)}, reversals={len(report['reversals'])}"
+                )
+            raise SystemExit(2 if report["pending"] else 0 if report["accepted"] else 1)
+        except ArithmeticError as error:
+            parser.exit(2, f"待核实 {error}\n")
+        except (OSError, ValueError) as error:
+            parser.exit(2, f"参考或参数无效 {error}\n")
     try:
         for _, word in args.candidate or ():
             try:

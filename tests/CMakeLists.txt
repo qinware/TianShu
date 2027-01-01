@@ -57,12 +57,12 @@ if(TIANSHU_BUILD_TESTS)
     if(TARGET TianShu::Headers.IO.Reader AND TARGET TianShu::Headers.Buffers)
         tianshu_add_unit_test(C04.IO.MemoryReader tianshu_test_memory_reader io/test_memory_reader.cpp
             LIBS TianShu::Headers.IO.Reader TianShu::Headers.Buffers
-            INCLUDES "${CMAKE_SOURCE_DIR}/examples")
+            INCLUDES "${PROJECT_SOURCE_DIR}/examples")
     endif()
     if(TARGET TianShu::Headers.IO.Reader AND TARGET TianShu::Headers.Buffers AND TARGET TianShu::Headers.Text.Utf)
         tianshu_add_unit_test(V01.SegmentedText tianshu_test_v01 integration/test_v01_segmented_text.cpp
             LIBS TianShu::Headers.IO.Reader TianShu::Headers.Buffers TianShu::Headers.Text.Utf
-            INCLUDES "${CMAKE_SOURCE_DIR}/examples")
+            INCLUDES "${PROJECT_SOURCE_DIR}/examples")
     endif()
 
     # S2 tests
@@ -108,7 +108,7 @@ if(TIANSHU_BUILD_TESTS)
         tianshu_add_unit_test(V04.RewindDelayedRelease tianshu_test_v04 integration/test_v04_rewind_delayed_release.cpp
             LIBS TianShu::Headers.IO.Reader TianShu::Headers.Buffers
                  TianShu::Headers.Memory.Budgeted TianShu::Headers.Resources.Budget TianShu::Headers.Memory.Arena
-            INCLUDES "${CMAKE_SOURCE_DIR}/examples")
+            INCLUDES "${PROJECT_SOURCE_DIR}/examples")
     endif()
 
     # S4 tests
@@ -184,7 +184,7 @@ if(TIANSHU_BUILD_TESTS)
             LIBS TianShu::Headers.Buffers TianShu::Headers.IO.FileReader
                  TianShu::Headers.Memory.Budgeted TianShu::Headers.Resources.Budget
                  TianShu::Headers.Resources.Lease TianShu::Headers.Tasks.Scope
-            INCLUDES "${CMAKE_SOURCE_DIR}/examples")
+            INCLUDES "${PROJECT_SOURCE_DIR}/examples")
     endif()
     if(TARGET TianShu::Headers.Memory.Budgeted AND TARGET TianShu::Headers.Resources.Budget AND
        TARGET TianShu::Headers.Memory.Arena AND TARGET TianShu::Headers.Handles)
@@ -195,7 +195,7 @@ if(TIANSHU_BUILD_TESTS)
     if(TARGET TianShu::Headers.Buffers AND TARGET TianShu::Headers.IO.Buffered)
         tianshu_add_unit_test(V11.OwningWindow tianshu_test_v11 integration/test_v11_owning_window.cpp
             LIBS TianShu::Headers.Buffers TianShu::Headers.IO.Buffered
-            INCLUDES "${CMAKE_SOURCE_DIR}/examples")
+            INCLUDES "${PROJECT_SOURCE_DIR}/examples")
     endif()
     if(TARGET TianShu::Headers.Memory.Budgeted AND TARGET TianShu::Headers.Resources.Hierarchy AND
        TARGET TianShu::Headers.Tasks.Scope AND TARGET TianShu::Headers.IO.Buffered)
@@ -212,17 +212,17 @@ if(TIANSHU_BUILD_TESTS)
     if(TARGET TianShu::Headers.SystemInfo)
         tianshu_add_unit_test(C24.SystemInfo tianshu_test_system_info platform/test_system_info.cpp
             LIBS TianShu::Headers.SystemInfo
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/system_info")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/system_info")
     endif()
     if(TARGET TianShu::Headers.Memory.Virtual)
         tianshu_add_unit_test(C25.Memory.Virtual tianshu_test_memory_virtual platform/test_memory_virtual.cpp
             LIBS TianShu::Headers.Memory.Virtual
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/memory_virtual")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/memory_virtual")
     endif()
     if(TARGET TianShu::Headers.Concurrency.Threads)
         tianshu_add_unit_test(C26.Concurrency.Threads tianshu_test_concurrency_threads platform/test_concurrency_threads.cpp
             LIBS TianShu::Headers.Concurrency.Threads
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/concurrency_threads")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/concurrency_threads")
     endif()
     if(TARGET TianShu::Headers.DynamicLibrary)
         add_library(tianshu_test_plugin SHARED platform/test_plugin_lib.cpp)
@@ -253,25 +253,25 @@ if(TIANSHU_BUILD_TESTS)
     if(TARGET TianShu::Headers.Process)
         tianshu_add_unit_test(C28.Process tianshu_test_process platform/test_process.cpp
             LIBS TianShu::Headers.Process
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/process")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/process")
     endif()
     if(TARGET TianShu::Headers.IPC)
         tianshu_add_unit_test(C29.IPC tianshu_test_ipc platform/test_ipc.cpp
             LIBS TianShu::Headers.IPC
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/ipc")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/ipc")
     endif()
     if(TARGET TianShu::Headers.Process AND TARGET TianShu::Headers.IPC AND TARGET TianShu::Internal.ProcessIPCBridge)
         tianshu_add_unit_test(V14.ProcessIPC tianshu_test_v14 integration/test_v14_process_ipc.cpp
             LIBS TianShu::Headers.Process TianShu::Headers.IPC
                  "$<LINK_LIBRARY:WHOLE_ARCHIVE,TianShu::Internal.ProcessIPCBridge>"
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/process" "${CMAKE_SOURCE_DIR}/src/platform/ipc")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/process" "${PROJECT_SOURCE_DIR}/src/platform/ipc")
     endif()
     if(TARGET TianShu::Headers.Handles AND TARGET TianShu::Headers.Process AND
        TARGET TianShu::Headers.IPC AND TARGET TianShu::Internal.ProcessIPCBridge)
         tianshu_add_unit_test(V15.LocalHandlesIPC tianshu_test_v15 integration/test_v15_local_handles_ipc.cpp
             LIBS TianShu::Headers.Handles TianShu::Headers.Process TianShu::Headers.IPC
                  "$<LINK_LIBRARY:WHOLE_ARCHIVE,TianShu::Internal.ProcessIPCBridge>"
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/platform/ipc")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/platform/ipc")
     endif()
 
     # Deterministic performance & zero-alloc verification suite (P01-P06)
@@ -285,7 +285,7 @@ if(TIANSHU_BUILD_TESTS)
                  TianShu::Headers.IO.Buffered TianShu::Headers.Memory.Arena
                  TianShu::Headers.Memory.Budgeted TianShu::Headers.Resources.Budget
                  TianShu::Headers.Resources.Hierarchy TianShu::Headers.Tasks.Scope
-            INCLUDES "${CMAKE_SOURCE_DIR}/examples")
+            INCLUDES "${PROJECT_SOURCE_DIR}/examples")
     endif()
 
     # Exhaustive E01-E07 fault-injection & branch coverage suite
@@ -313,6 +313,45 @@ if(TIANSHU_BUILD_TESTS)
                  TianShu::Headers.IO.Buffered TianShu::Headers.SystemInfo TianShu::Headers.Memory.Virtual
                  TianShu::Headers.Concurrency.Threads TianShu::Headers.DynamicLibrary
                  TianShu::Headers.Process TianShu::Headers.IPC
-            INCLUDES "${CMAKE_SOURCE_DIR}/src/storage")
+            INCLUDES "${PROJECT_SOURCE_DIR}/src/storage")
+    endif()
+
+    # S7: Numerics unit tests, dual-entry observation emitters, and P08 regional benchmark
+    if(TARGET TianShu::Headers.Numerics)
+        tianshu_add_unit_test(C30.Numerics tianshu_test_numerics numerics/test_numerics.cpp
+            LIBS TianShu::Headers.Numerics)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(tianshu_test_numerics PRIVATE -ffp-contract=off)
+        endif()
+
+        add_executable(tianshu_numerics_emit_header numerics/emit_observations.cpp)
+        target_compile_features(tianshu_numerics_emit_header PRIVATE cxx_std_23)
+        target_link_libraries(tianshu_numerics_emit_header PRIVATE TianShu::Headers.Numerics)
+        tianshu_apply_warnings(tianshu_numerics_emit_header PRIVATE)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(tianshu_numerics_emit_header PRIVATE -ffp-contract=off)
+        endif()
+        set_target_properties(tianshu_numerics_emit_header PROPERTIES CXX_SCAN_FOR_MODULES OFF)
+
+        if(TARGET TianShu::Numerics)
+            add_executable(tianshu_numerics_emit_module numerics/emit_observations.cpp)
+            target_compile_features(tianshu_numerics_emit_module PRIVATE cxx_std_23)
+            target_compile_definitions(tianshu_numerics_emit_module PRIVATE TIANSHU_USE_MODULE=1)
+            target_link_libraries(tianshu_numerics_emit_module PRIVATE TianShu::Numerics)
+            tianshu_apply_warnings(tianshu_numerics_emit_module PRIVATE)
+            if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+                target_compile_options(tianshu_numerics_emit_module PRIVATE -ffp-contract=off)
+            endif()
+            set_target_properties(tianshu_numerics_emit_module PROPERTIES CXX_SCAN_FOR_MODULES ON)
+        endif()
+
+        add_executable(tianshu_bench_numerics benchmarks/bench_numerics.cpp)
+        target_compile_features(tianshu_bench_numerics PRIVATE cxx_std_23)
+        target_link_libraries(tianshu_bench_numerics PRIVATE TianShu::Headers.Numerics)
+        tianshu_apply_warnings(tianshu_bench_numerics PRIVATE)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(tianshu_bench_numerics PRIVATE -ffp-contract=off)
+        endif()
+        set_target_properties(tianshu_bench_numerics PROPERTIES CXX_SCAN_FOR_MODULES OFF)
     endif()
 endif()

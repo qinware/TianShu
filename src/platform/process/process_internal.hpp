@@ -7,11 +7,22 @@
 
 namespace TianShu::System::detail {
 
+#if defined(_WIN32)
+using NativeInheritHandle = std::intptr_t;
+inline constexpr NativeInheritHandle kInvalidNativeInheritHandle = -1;
+#else
+using NativeInheritHandle = int;
+inline constexpr NativeInheritHandle kInvalidNativeInheritHandle = -1;
+#endif
+
 struct PreparedInheritBinding
 {
-    int sourceFd = -1;
+    NativeInheritHandle sourceFd = kInvalidNativeInheritHandle;
     int targetSlot = -1;
     InheritMode mode = InheritMode::Transfer;
+#if defined(_WIN32)
+    std::uint8_t endpointMode = 1; // 0 = ByteStream, 1 = Message
+#endif
 };
 
 struct ProcessInternalAccess

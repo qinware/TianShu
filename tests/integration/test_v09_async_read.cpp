@@ -18,7 +18,6 @@
 #include <optional>
 #include <string>
 #include <thread>
-#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -219,7 +218,7 @@ struct ExtReadProvider
 void testV09AllFourConfigurations(TestCounter& t)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        ("tianshu_test_v09_" + std::to_string(::getpid()));
+        ("tianshu_test_v09_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     const auto filePath = dir / "data4096.bin";

@@ -69,12 +69,20 @@ public:
             const std::uint32_t idx = m_freeList.back();
             m_freeList.pop_back();
             Slot& slot = m_slots[idx];
-            try {
-                ::new (static_cast<void*>(slot.storage)) T(std::forward<Args>(args)...);
-            } catch (...) {
-                m_freeList.push_back(idx);
-                throw;
-            }
+            struct FreeListRollback
+            {
+                std::vector<std::uint32_t>& freeList;
+                std::uint32_t index;
+                bool active = true;
+                ~FreeListRollback() noexcept
+                {
+                    if (active) {
+                        freeList.push_back(index);
+                    }
+                }
+            } rollback{m_freeList, idx, true};
+            ::new (static_cast<void*>(slot.storage)) T(std::forward<Args>(args)...);
+            rollback.active = false;
             slot.occupied = true;
             ++m_size;
             return Key{idx, slot.generation};
@@ -90,40 +98,47 @@ public:
             const std::size_t nextCap = m_slots.empty() ? 8 : (m_slots.capacity() * 2);
             std::vector<Slot> grown;
             grown.reserve(nextCap);
-            try {
-                for (std::size_t i = 0; i < m_slots.size(); ++i) {
-                    grown.emplace_back();
-                    auto& dst = grown.back();
-                    const auto& src = m_slots[i];
-                    dst.generation = src.generation;
-                    dst.retired = src.retired;
-                    if (src.occupied) {
-                        if constexpr (std::is_nothrow_move_constructible_v<T>) {
-                            ::new (static_cast<void*>(dst.storage)) T(std::move(*m_slots[i].ptr()));
-                        } else {
-                            // Copy from original WITHOUT destroying source so failure preserves original!
-                            ::new (static_cast<void*>(dst.storage)) T(*src.ptr());
+            struct GrownRollback
+            {
+                std::vector<Slot>& vec;
+                bool active = true;
+                ~GrownRollback() noexcept
+                {
+                    if (active) {
+                        // Reverse-destroy all constructed elements in grown; original m_slots untouched!
+                        for (std::size_t i = vec.size(); i > 0; --i) {
+                            if (vec[i - 1].occupied) {
+                                vec[i - 1].ptr()->~T();
+                                vec[i - 1].occupied = false;
+                            }
                         }
-                        dst.occupied = true;
                     }
                 }
-                // Construct new element in grown vector BEFORE publishing grown!
+            } rollback{grown, true};
+            for (std::size_t i = 0; i < m_slots.size(); ++i) {
                 grown.emplace_back();
-                auto& fresh = grown.back();
-                fresh.generation = 1;
-                fresh.retired = false;
-                ::new (static_cast<void*>(fresh.storage)) T(std::forward<Args>(args)...);
-                fresh.occupied = true;
-            } catch (...) {
-                // Reverse-destroy all constructed elements in grown; original m_slots untouched!
-                for (std::size_t i = grown.size(); i > 0; --i) {
-                    if (grown[i - 1].occupied) {
-                        grown[i - 1].ptr()->~T();
-                        grown[i - 1].occupied = false;
+                auto& dst = grown.back();
+                const auto& src = m_slots[i];
+                dst.generation = src.generation;
+                dst.retired = src.retired;
+                if (src.occupied) {
+                    if constexpr (std::is_nothrow_move_constructible_v<T>) {
+                        ::new (static_cast<void*>(dst.storage)) T(std::move(*m_slots[i].ptr()));
+                    } else {
+                        // Copy from original WITHOUT destroying source so failure preserves original!
+                        ::new (static_cast<void*>(dst.storage)) T(*src.ptr());
                     }
+                    dst.occupied = true;
                 }
-                throw;
             }
+            // Construct new element in grown vector BEFORE publishing grown!
+            grown.emplace_back();
+            auto& fresh = grown.back();
+            fresh.generation = 1;
+            fresh.retired = false;
+            ::new (static_cast<void*>(fresh.storage)) T(std::forward<Args>(args)...);
+            fresh.occupied = true;
+            rollback.active = false;
             // Destroy old live elements and commit grown without throwing.
             for (auto& oldSlot : m_slots) {
                 if (oldSlot.occupied) {
@@ -141,12 +156,19 @@ public:
         Slot& fresh = m_slots.back();
         fresh.generation = 1;
         fresh.retired = false;
-        try {
-            ::new (static_cast<void*>(fresh.storage)) T(std::forward<Args>(args)...);
-        } catch (...) {
-            m_slots.pop_back();
-            throw;
-        }
+        struct BackRollback
+        {
+            std::vector<Slot>& slots;
+            bool active = true;
+            ~BackRollback() noexcept
+            {
+                if (active) {
+                    slots.pop_back();
+                }
+            }
+        } rollback{m_slots, true};
+        ::new (static_cast<void*>(fresh.storage)) T(std::forward<Args>(args)...);
+        rollback.active = false;
         fresh.occupied = true;
         ++m_size;
         return Key{static_cast<std::uint32_t>(m_slots.size() - 1), GenT{1}};

@@ -4,7 +4,6 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
 
 namespace {
 
@@ -20,7 +19,7 @@ std::string readText(const std::filesystem::path& p)
 void testA09M04X06PAL04(TestCounter& t)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        ("tianshu_test_c16_" + std::to_string(::getpid()));
+        ("tianshu_test_c16_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
 

@@ -1,0 +1,41 @@
+name: Windows C++23 Build & Verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-verify:
+    name: Windows C++23 (Headers + Modules + ASan/UBSan + Docs)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify API docs, dependency graph, and module reviews
+        shell: pwsh
+        run: |
+          python tools/check_module_reviews.py
+          python tools/verify_dependency_graph.py
+          python tools/check_api_docs.py
+          python tools/development_progress.py --check
+          python -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Build and test Windows presets (when Clang-CL 23+, CMake 4.4+, and Ninja are provisioned)
+        shell: pwsh
+        run: |
+          if ((Get-Command clang-cl -ErrorAction SilentlyContinue) -and (Get-Command lld-link -ErrorAction SilentlyContinue) -and (Get-Command cmake -ErrorAction SilentlyContinue) -and (Get-Command ninja -ErrorAction SilentlyContinue)) {
+            cmake --version
+            clang-cl --version
+            cmake --preset windows-clang23-release; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build --preset windows-clang23-release --parallel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            ctest --preset windows-clang23-release --parallel --output-on-failure; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --preset windows-clang23-headers; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build --preset windows-clang23-headers --parallel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            ctest --preset windows-clang23-headers --parallel --output-on-failure; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "Clang-CL 23+/CMake 4.4+/Ninja toolchain not preinstalled on default runner; static & docs checks passed."
+          }

@@ -79,6 +79,66 @@
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld -fsanitize=thread",
         "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libstdc++ -fuse-ld=lld -fsanitize=thread"
       }
+    },
+    {
+      "name": "windows-clang23-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/.artifacts/${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "CMAKE_LINKER": "lld-link",
+        "CMAKE_CXX_STANDARD": "23",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "TIANSHU_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-clang23-debug",
+      "displayName": "Windows Clang-CL 23 Debug (Modules + Headers)",
+      "inherits": "windows-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "TIANSHU_ENABLE_MODULES": "ON"
+      }
+    },
+    {
+      "name": "windows-clang23-release",
+      "displayName": "Windows Clang-CL 23 Release (Modules + Headers)",
+      "inherits": "windows-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "TIANSHU_ENABLE_MODULES": "ON"
+      }
+    },
+    {
+      "name": "windows-clang23-headers",
+      "displayName": "Windows Clang-CL 23 Headers Only (No Module Scan)",
+      "inherits": "windows-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "TIANSHU_ENABLE_MODULES": "OFF"
+      }
+    },
+    {
+      "name": "windows-clang23-asan",
+      "displayName": "Windows Clang-CL 23 ASan + UBSan",
+      "inherits": "windows-clang23-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL",
+        "TIANSHU_ENABLE_MODULES": "ON",
+        "CMAKE_CXX_FLAGS": "/EHsc /Oy- -fsanitize=address,undefined -fno-sanitize-recover=all",
+        "CMAKE_EXE_LINKER_FLAGS": "/incremental:no clang_rt.asan_dynamic-x86_64.lib /include:__asan_seh_interceptor /wholearchive:clang_rt.asan_dynamic_runtime_thunk-x86_64.lib",
+        "CMAKE_SHARED_LINKER_FLAGS": "/incremental:no clang_rt.asan_dynamic-x86_64.lib /wholearchive:clang_rt.asan_dynamic_runtime_thunk-x86_64.lib"
+      }
     }
   ],
   "buildPresets": [
@@ -101,6 +161,22 @@
     {
       "name": "linux-clang23-tsan",
       "configurePreset": "linux-clang23-tsan"
+    },
+    {
+      "name": "windows-clang23-debug",
+      "configurePreset": "windows-clang23-debug"
+    },
+    {
+      "name": "windows-clang23-release",
+      "configurePreset": "windows-clang23-release"
+    },
+    {
+      "name": "windows-clang23-headers",
+      "configurePreset": "windows-clang23-headers"
+    },
+    {
+      "name": "windows-clang23-asan",
+      "configurePreset": "windows-clang23-asan"
     }
   ],
   "testPresets": [
@@ -135,6 +211,34 @@
     {
       "name": "linux-clang23-tsan",
       "configurePreset": "linux-clang23-tsan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-clang23-debug",
+      "configurePreset": "windows-clang23-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-clang23-release",
+      "configurePreset": "windows-clang23-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-clang23-headers",
+      "configurePreset": "windows-clang23-headers",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-clang23-asan",
+      "configurePreset": "windows-clang23-asan",
       "output": {
         "outputOnFailure": true
       }

@@ -10,10 +10,18 @@
 
 namespace TianShu::IO::detail {
 
+#if defined(_WIN32)
+using NativeFileHandle = std::intptr_t;
+inline constexpr NativeFileHandle kInvalidNativeFileHandle = -1;
+#else
+using NativeFileHandle = int;
+inline constexpr NativeFileHandle kInvalidNativeFileHandle = -1;
+#endif
+
 struct FileState
 {
     mutable std::mutex mutex;
-    int fd = -1;
+    NativeFileHandle fd = kInvalidNativeFileHandle;
     bool closed = false;
     std::uint64_t activeOps = 0;
     std::uint64_t activeDependents = 0;
@@ -22,7 +30,7 @@ struct FileState
     std::uint64_t nextObservationToken = 1;
     FileVersionEvidence boundEvidence{};
     // Controlled test hook (never exposed in public headers) to verify M10 close-with-error-consumed.
-    int (*closeFn)(int) noexcept = nullptr;
+    int (*closeFn)(NativeFileHandle) noexcept = nullptr;
 };
 
 struct FileInternalAccess
@@ -67,16 +75,16 @@ struct FileInternalAccess
     static std::int64_t ctimeSecOf(const FileVersionEvidence& ev) noexcept { return ev.m_ctimeSec; }
     static std::int64_t ctimeNsecOf(const FileVersionEvidence& ev) noexcept { return ev.m_ctimeNsec; }
 
-    // Acquires a duplicate Linux fd under FileState lock for independent mapping lifetime.
-    static std::expected<int, FileError> dupNativeFd(const File& file) noexcept;
+    // Acquires a duplicate native handle/fd under FileState lock for independent mapping lifetime.
+    static std::expected<NativeFileHandle, FileError> dupNativeFd(const File& file) noexcept;
 
     // Exclusively claims the bound publication observation for FilePublication.
     static std::expected<FileVersionEvidence, FileError> claimBoundObservation(File& file) noexcept;
     static void unclaimBoundObservation(File& file, bool releaseBinding) noexcept;
 
-    // Test-only hook for injecting close() failure while fd is consumed on Linux (M10).
-    static void setCloseHookForTest(File& file, int (*fn)(int) noexcept) noexcept;
-    static int nativeFdForTest(const File& file) noexcept;
+    // Test-only hook for injecting close() failure while native handle/fd is consumed (M10).
+    static void setCloseHookForTest(File& file, int (*fn)(NativeFileHandle) noexcept) noexcept;
+    static NativeFileHandle nativeFdForTest(const File& file) noexcept;
 };
 
 } // namespace TianShu::IO::detail

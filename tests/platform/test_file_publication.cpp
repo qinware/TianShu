@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
 
 namespace {
 
@@ -16,7 +15,7 @@ using TianShu::TestSupport::TestCounter;
 std::filesystem::path makeTempDir(const char* name)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        (std::string("tianshu_test_") + name + "_" + std::to_string(::getpid()));
+        (std::string("tianshu_test_") + name + "_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir;
@@ -104,7 +103,7 @@ void testPAL04AndM10(TestCounter& t)
         const auto stagePath = dirA / stageName;
         const auto rogueTmp = dirA / "rogue_T.txt";
         writeText(rogueTmp, "ROGUE_T_DO_NOT_PUBLISH_OR_DELETE");
-        std::filesystem::rename(rogueTmp, stagePath);
+        TS_REQUIRE(t, TianShu::TestSupport::rebindPathForTest(rogueTmp, stagePath));
 
         const auto cr = pub->commit();
         TS_CHECK(t, cr.status() == PublicationStatus::NotCommitted &&
@@ -175,7 +174,7 @@ void testPAL04AndM10(TestCounter& t)
 
             const auto tmpB = dirA / "ext_b.txt";
             writeText(tmpB, "VERSION_B_NEW");
-            std::filesystem::rename(tmpB, target);
+            TS_REQUIRE(t, TianShu::TestSupport::rebindPathForTest(tmpB, target));
 
             const auto cr = pub->commit();
             TS_CHECK(t, cr.status() == PublicationStatus::NotCommitted &&

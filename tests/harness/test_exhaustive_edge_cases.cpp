@@ -48,7 +48,6 @@
 #include <string>
 #include <string_view>
 #include <thread>
-#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -509,18 +508,22 @@ void testBufferedReaderEdgePaths(TestCounter& t)
     TS_CHECK(t, !br.hasValidWindow());
 }
 
-// 6. IO.Files, FileReader, FileMapping, FilePublication, FileStaging full Linux edge matrix
+// 6. IO.Files, FileReader, FileMapping, FilePublication, FileStaging full host edge matrix
 void testFileFamilyFullEdgeMatrix(TestCounter& t)
 {
     using namespace TianShu::IO;
     const auto dir = std::filesystem::temp_directory_path() /
-        ("tianshu_edge_files_" + std::to_string(::getpid()));
+        ("tianshu_edge_files_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
 
-    // Non-ASCII UTF-8 filename AND raw non-UTF-8 POSIX byte filename!
-    const auto utf8Path = dir / "测试_文件_λ.bin";
+    // Non-ASCII UTF-8 filename AND raw non-UTF-8-roundtrippable native filename!
+    const auto utf8Path = dir / std::filesystem::path(u8"测试_文件_λ.bin");
+#if defined(_WIN32)
+    const auto rawPath = dir / std::filesystem::path(std::wstring(L"\xD800_raw.bin"));
+#else
     const auto rawPath = dir / std::filesystem::path(std::string("\xFF\xFE_raw.bin", 10));
+#endif
     const auto linkPath = dir / "symlink_to_utf8.bin";
 
     // CreateNew + WriteOnly -> readAt fails cleanly, writeAt succeeds, CreateNew again -> AlreadyExists!
@@ -560,14 +563,24 @@ void testFileFamilyFullEdgeMatrix(TestCounter& t)
     }
 
     // Symlink Follow vs NoFollow + openVerified with TruncateExisting
-    std::filesystem::create_symlink(utf8Path, linkPath);
+    std::error_code symEc;
+    std::filesystem::create_symlink(utf8Path, linkPath, symEc);
+    const bool hasSymlink = !symEc;
     {
-        auto noFollow = File::open(linkPath, {.access = FileAccessMode::ReadOnly, .links = FileLinkPolicy::NoFollow});
-        TS_CHECK(t, !noFollow.has_value());
-        auto follow = File::open(linkPath, {.access = FileAccessMode::ReadOnly, .links = FileLinkPolicy::Follow});
-        TS_REQUIRE(t, follow.has_value());
+        std::optional<File> follow;
+        if (hasSymlink) {
+            auto noFollow = File::open(linkPath, {.access = FileAccessMode::ReadOnly, .links = FileLinkPolicy::NoFollow});
+            TS_CHECK(t, !noFollow.has_value());
+            auto f = File::open(linkPath, {.access = FileAccessMode::ReadOnly, .links = FileLinkPolicy::Follow});
+            TS_REQUIRE(t, f.has_value());
+            follow.emplace(std::move(*f));
+        } else {
+            auto f = File::open(utf8Path, {.access = FileAccessMode::ReadOnly});
+            TS_REQUIRE(t, f.has_value());
+            follow.emplace(std::move(*f));
+        }
 
-        // Write on ReadOnly returns accepted == 0 (EBADF)
+        // Write on ReadOnly returns accepted == 0
         const std::byte one[1]{std::byte{1}};
         auto wrErr = follow->writeAt(0, one);
         TS_REQUIRE(t, !wrErr.has_value() && wrErr.error().accepted == std::size_t{0});
@@ -598,10 +611,12 @@ void testFileFamilyFullEdgeMatrix(TestCounter& t)
         std::byte buf[2]{};
         TS_CHECK(t, movedFr.readAt(0, buf).has_value());
         TS_CHECK(t, !fr->readAt(0, buf).has_value());
-        auto symReject = FileReader::open(linkPath, {.followLinks = false});
-        TS_CHECK(t, !symReject.has_value());
-        auto symAllow = FileReader::open(linkPath, {.followLinks = true});
-        TS_CHECK(t, symAllow.has_value());
+        if (hasSymlink) {
+            auto symReject = FileReader::open(linkPath, {.followLinks = false});
+            TS_CHECK(t, !symReject.has_value());
+            auto symAllow = FileReader::open(linkPath, {.followLinks = true});
+            TS_CHECK(t, symAllow.has_value());
+        }
     }
 
     // FilePublication & FileStaging state-machine edges
@@ -643,13 +658,24 @@ void testFileFamilyFullEdgeMatrix(TestCounter& t)
     std::filesystem::remove_all(dir);
 }
 
-// 7. Concurrency.Threads std::thread& overloads + UTF-8 multi-byte truncation + empty CPU list
+// 7. Concurrency.Threads std::thread& overloads + multi-byte/surrogate truncation + empty CPU list
 void testThreadsFullMatrix(TestCounter& t)
 {
     using namespace TianShu::Concurrency;
 
-    // Multi-byte UTF-8 name (>15 bytes) with allowTruncation must NOT split a UTF-8 codepoint!
     const auto orig = get_current_thread_name();
+#if defined(_WIN32)
+    // On Windows (32766 UTF-16 code units), truncating a 32765 ASCII + 4-byte emoji (surrogate pair)
+    // must NOT split the UTF-16 surrogate pair -> truncates cleanly to 32765 bytes!
+    const std::string surrogateBoundary = std::string(32765, 'a') + "\xF0\x9F\x98\x80";
+    const auto truncRes = set_current_thread_name(surrogateBoundary, {.allowTruncation = true});
+    TS_REQUIRE(t, truncRes.ok() && truncRes.truncated() && truncRes.name().has_value());
+    TS_CHECK(t, truncRes.name()->size() == 32765);
+    const std::string utf8Short = "中文线程名称测试";
+    const auto okUtf8 = set_current_thread_name(utf8Short);
+    TS_REQUIRE(t, okUtf8.ok() && !okUtf8.truncated() && okUtf8.name().has_value() && *okUtf8.name() == utf8Short);
+#else
+    // Multi-byte UTF-8 name (>15 bytes) with allowTruncation must NOT split a UTF-8 codepoint!
     const std::string utf8Long = "中文线程名称超长测试"; // 30 UTF-8 bytes (10 * 3-byte chars)
     const auto truncRes = set_current_thread_name(utf8Long, {.allowTruncation = true});
     TS_REQUIRE(t, truncRes.ok() && truncRes.truncated() && truncRes.name().has_value());
@@ -659,6 +685,7 @@ void testThreadsFullMatrix(TestCounter& t)
     const auto truncRes2 = set_current_thread_name(utf8Offset, {.allowTruncation = true});
     TS_REQUIRE(t, truncRes2.ok() && truncRes2.truncated() && truncRes2.name().has_value());
     TS_CHECK(t, truncRes2.name()->size() == 13);
+#endif
     if (orig.name().has_value()) {
         (void)set_current_thread_name(*orig.name(), {.allowTruncation = true});
     }
@@ -736,7 +763,11 @@ void testProcessAndIpcFullEdgeMatrix(TestCounter& t, const std::filesystem::path
         TS_REQUIRE(t, proc->terminate().has_value());
         const auto exitSt = proc->wait(std::chrono::steady_clock::now() + std::chrono::seconds(5));
         TS_REQUIRE(t, exitSt.has_value());
+#if defined(_WIN32)
+        TS_CHECK(t, exitSt->kind() == ProcessExitKind::Terminated && !exitSt->signal().has_value());
+#else
         TS_CHECK(t, exitSt->kind() == ProcessExitKind::Terminated && exitSt->signal() == SIGTERM);
+#endif
 
         // Moved-out Process rejects wait/terminate
         Process moved = std::move(*proc);

@@ -5,10 +5,18 @@
 
 namespace TianShu::IPC::detail {
 
+#if defined(_WIN32)
+using NativeIpcHandle = std::intptr_t;
+inline constexpr NativeIpcHandle kInvalidNativeIpcHandle = -1;
+#else
+using NativeIpcHandle = int;
+inline constexpr NativeIpcHandle kInvalidNativeIpcHandle = -1;
+#endif
+
 struct EndpointInternalAccess
 {
     static const void* stateIdentity(const Endpoint& ep) noexcept;
-    static int nativeFd(const Endpoint& ep) noexcept;
+    static NativeIpcHandle nativeFd(const Endpoint& ep) noexcept;
     static bool consumeLocalOwnership(Endpoint& ep) noexcept;
 };
 

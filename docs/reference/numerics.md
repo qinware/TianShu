@@ -2,13 +2,13 @@
 
 [返回索引](index.md) · [兼容性基线](compatibility.md) · [数值计算专题](../modules/numerics.md) · [数值架构设计](../architecture/numerics.md)
 
-**候选版本**：`0.2.0-c30` · **定义快照**：`product-20261231-01` · **候选标识**：`linux-clang23-0.2.0-c30` · **已验收平台**：`Linux x86_64`（Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5 + glibc 2.43） · **待验收平台**：`macOS`、`Windows`
+**候选版本**：`0.2.0-c30` · **定义快照**：`product-20261231-01` · **候选标识**：`linux-clang23-0.2.0-c30` / `windows-clang23-0.2.0-c30` · **已验收平台**：`Linux x86_64`、`Windows x86_64` · **待验收平台**：`macOS`
 
-本页为 `Numerics` 独立组件提供完整公开接口、R30 尾部编码映射、算法区域分派与误差界依据（C30/47）以及保证上界 `B` 的闭式证明（C30/48）。历史 S0–S6 基线仍保留于 [v0.1.0 清单](manifest.json) 与 [v0.1.0 Linux 声明快照](snapshots/v0.1.0-linux-clang23.json)；包含 `Numerics` 的版本化交付清单见 [manifest-v0.2.0-c30.json](manifest-v0.2.0-c30.json)，逐重载声明快照见 [v0.2.0-c30-linux-clang23.json](snapshots/v0.2.0-c30-linux-clang23.json)。
+本页为 `Numerics` 独立组件提供完整公开接口、R30 尾部编码映射、算法区域分派与误差界依据（C30/47）以及保证上界 `B` 的闭式证明（C30/48）。历史 S0–S6 基线仍保留于 [v0.1.0 清单](manifest.json) 与 [v0.1.0 Linux 声明快照](snapshots/v0.1.0-linux-clang23.json)；包含 `Numerics` 的版本化交付清单见 [manifest-v0.2.0-c30.json](manifest-v0.2.0-c30.json)，逐重载声明快照见 [v0.2.0-c30-linux-clang23.json](snapshots/v0.2.0-c30-linux-clang23.json) 与 [v0.2.0-c30-windows-clang23.json](snapshots/v0.2.0-c30-windows-clang23.json)。
 
 ## Numerics
 
-- **如何接入**：命名空间 `TianShu::Numerics`；自包含头文件 `<tianshu/numerics.hpp>`；C++23 命名模块 `TianShu.Numerics`；CMake 目标 `TianShu::Headers.Numerics`（头文件入口）与 `TianShu::Numerics`（模块入口）；**无任何其他天枢组件接口或实现依赖**（中立孤立节点，生产安装不含 Python、FLINT 或 Boost.Math）；支持阶段 `0.2.0-c30`（Linux x86_64 已验收，macOS / Windows 待验收）。主要实体：`Tail`、`Error`、`RootInterval`、`normal_quantile`、`gamma_probability`（2 重载）、`gamma_quantile`（2 重载）、`beta_probability`（2 重载）、`beta_quantile`（2 重载）、`student_t_probability`、`student_t_quantile`、`chi_square_probability`、`chi_square_quantile`、`bracketed_root`（支持普通与可失败两类回调）。
+- **如何接入**：命名空间 `TianShu::Numerics`；自包含头文件 `<tianshu/numerics.hpp>`；C++23 命名模块 `TianShu.Numerics`；CMake 目标 `TianShu::Headers.Numerics`（头文件入口）与 `TianShu::Numerics`（模块入口）；**无任何其他天枢组件接口或实现依赖**（中立孤立节点，生产安装不含 Python、FLINT 或 Boost.Math）；支持阶段 `0.2.0-c30`（Linux x86_64 与 Windows x86_64 已验收，macOS 待验收）。主要实体：`Tail`、`Error`、`RootInterval`、`normal_quantile`、`gamma_probability`（2 重载）、`gamma_quantile`（2 重载）、`beta_probability`（2 重载）、`beta_quantile`（2 重载）、`student_t_probability`、`student_t_quantile`、`chi_square_probability`、`chi_square_quantile`、`bracketed_root`（支持普通与可失败两类回调）。
 - **何时可调用**：要求 IEEE 754 binary64、最近偶数舍入、渐进下溢；私有编译单元独立设置 `PRIVATE -ffp-contract=off` 且不向调用方传播。标量操作要求所有浮点入参有限（拒绝 NaN/±∞）、正形状/尺度/自由度严格大于 0、Beta 区间满足 `lower < upper`、概率 `p ∈ [0, 1]`、位置位于支撑集内、尾部为合法枚举成员 `Tail::Lower`（`0`）或 `Tail::Upper`（`1`）。`bracketed_root` 仅同步借用左值可调用对象，要求单一按值 `double` 形参，返回严格 `double` 或 `std::expected<double, E>`（`E` 非引用、非 cv 限定、不抛异常移动构造与析构），拒绝窄形参、代理返回类型、临时量与显式模板实参绕过（A11）。
 - **成功得到什么**：13 个标量重载按值返回 `std::expected<double, Error>`，正向概率严格落于 `[0, 1]`（左右尾分别单调不减/不增），分位数返回原坐标或原尺度下的有限 `double`（含最近偶数内部中点与精确双端距离），同步扣减调用方传入的 `remaining`。`bracketed_root` 成功时返回闭区间 `RootInterval{lower, upper}`（支持二元结构化绑定），满足 `lower <= upper`、确切零点时 `lower == upper`、否则严格异号包围且按精确无溢出实数宽度满足 `upper - lower <= max(absTol, relTol * max(|lower|, |upper|))`。
 - **失败后怎么办**：错误优先序固定：非法参数或非法 `Tail` 最先返回 `Error::InvalidArgument` 且**不扣减 `remaining`**（0 步）；额度耗尽返回 `Error::WorkLimit`（`remaining == 0`）；标量端点或真实有限值按最近偶数舍入溢出到 ±∞、正概率下溢为 0 或内部概率分位数舍入到有限支撑端点时返回 `Error::OutOfRange`；无法可靠收缩或超越精度界时返回 `Error::PrecisionLoss`。全部 13 个标量操作标记 `noexcept` 且永不抛异常。`bracketed_root` 在普通回调下返回 `Error`（含 `NoBracket`、`NonFiniteEvaluation`），异常原样向上传播；在可失败回调下返回 `std::variant<Error, E>`，索引 `0` 恒为求根器自身错误，索引 `1` 恒为回调返回错误（M14，即便 `E` 与 `Error` 同型亦可区分）。失败不回滚已扣减的 `remaining`，也不再触发任何额外回调。
@@ -106,23 +106,23 @@
    - 对全有限 binary64 范围 $[-\text{DBL\_MAX}, +\text{DBL\_MAX}]$（含所有次正规数，共 $2098 + 53 = 2151$ 次二分可达相邻浮点数），任意正阈值均受全局有限上界约束：
      $$B_{\text{root,max}} = 2 + 3 \times 2151 = 6455$$
 
-### 各操作与分区保证上界汇总及 Linux 实测对照
+### 各操作与分区保证上界汇总及 Linux / Windows 实测对照
 
-| 操作与分区 | 闭式上界公式 | 保证上界 `B` | 实测最大步数（355 条 + P08 基准） | P08 中位耗时（Release，关插桩） | 堆分配 |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 任意非法参数 / 非法 `Tail` | $0$ | `0` | `0` | `4.5 ns` | `0` |
-| 任意解析特例 / 端点 | $1$ | `1` | `1` | `< 20 ns` | `0` |
-| `gamma_probability`（一般正项级数区，如 N1） | $1 + 2000$ | `2,001` | `17` | `7.43 µs` | `0` |
-| `gamma_probability`（大形状 Temme 区，$a \ge 50$） | $1 + 8$ | `9` | `9` | `1.69 µs` | `0` |
-| `gamma_quantile`（一般无回退区，如 N1） | $1 + 281 \cdot (1 + 2000)$ | `562,282` | `787` | `414.9 µs` | `0` |
-| `beta_probability`（一般区含 CF→级数回退，如 N2） | $1 + 4000$ | `4,001` | `30` | `14.70 µs` | `0` |
-| `beta_probability`（大参数统一渐近区，$a,b \ge 50$） | $1 + 24$ | `25` | `12` | `16.44 µs` | `0` |
-| `beta_quantile`（一般区，$K_\beta = 4000$） | $1 + 225 \cdot (1 + 4000)$ | `900,226` | `1,308` | `881.8 µs` | `0` |
-| `normal_quantile`（全域：中心与深尾） | $1 + 128$ | `129` | `41` | `1.33 µs`（中心）/ `51.1 µs`（深尾） | `0` |
-| `student_t_probability`（一般区，$K_\beta = 4000$） | $1 + 4000$ | `4,001` | `45` | `12.92 µs` | `0` |
-| `student_t_quantile`（一般区，$K_\beta = 4000$） | $1 + 281 \cdot (1 + 4000)$ | `1,124,282` | `1,391` | `681.3 µs` | `0` |
-| `chi_square_quantile`（R43 极小自由度区，$K_\gamma = 64$） | $1 + 281 \cdot (1 + 64)$ | `18,266` | `651` | `241.4 µs` | `0` |
-| `bracketed_root`（`[0,2]`、$\tau=2^{-40}$ 求 $\sqrt{2}$） | $2 + 3 \times 41$ | `125` | `11` | `365.7 ns`（纯回调）/ `163.3 µs`（嵌套 Beta） | `0` |
+| 操作与分区 | 闭式上界公式 | 保证上界 `B` | 实测最大步数（355 条 + P08 基准） | Linux P08 中位耗时 | Windows P08 中位耗时 | 堆分配 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 任意非法参数 / 非法 `Tail` | $0$ | `0` | `0` | `4.5 ns` | `4.2 ns` | `0` |
+| 任意解析特例 / 端点 | $1$ | `1` | `1` | `< 20 ns` | `< 20 ns` | `0` |
+| `gamma_probability`（一般正项级数区，如 N1） | $1 + 2000$ | `2,001` | `17` | `7.43 µs` | `4.74 µs` | `0` |
+| `gamma_probability`（大形状 Temme 区，$a \ge 50$） | $1 + 8$ | `9` | `9` | `1.69 µs` | `1.24 µs` | `0` |
+| `gamma_quantile`（一般无回退区，如 N1） | $1 + 281 \cdot (1 + 2000)$ | `562,282` | `787` | `414.9 µs` | `267.8 µs` | `0` |
+| `beta_probability`（一般区含 CF→级数回退，如 N2） | $1 + 4000$ | `4,001` | `30` | `14.70 µs` | `8.73 µs` | `0` |
+| `beta_probability`（大参数统一渐近区，$a,b \ge 50$） | $1 + 24$ | `25` | `12` | `16.44 µs` | `12.04 µs` | `0` |
+| `beta_quantile`（一般区，$K_\beta = 4000$） | $1 + 225 \cdot (1 + 4000)$ | `900,226` | `1,308` | `881.8 µs` | `549.8 µs` | `0` |
+| `normal_quantile`（全域：中心与深尾） | $1 + 128$ | `129` | `41` | `1.33 µs` / `51.1 µs` | `0.52 µs` / `30.6 µs` | `0` |
+| `student_t_probability`（一般区，$K_\beta = 4000$） | $1 + 4000$ | `4,001` | `45` | `12.92 µs` | `7.44 µs` | `0` |
+| `student_t_quantile`（一般区，$K_\beta = 4000$） | $1 + 281 \cdot (1 + 4000)$ | `1,124,282` | `1,391` | `681.3 µs` | `428.4 µs` | `0` |
+| `chi_square_quantile`（R43 极小自由度区，$K_\gamma = 64$） | $1 + 281 \cdot (1 + 64)$ | `18,266` | `651` | `241.4 µs` | `150.4 µs` | `0` |
+| `bracketed_root`（`[0,2]`、$\tau=2^{-40}$ 求 $\sqrt{2}$） | $2 + 3 \times 41$ | `125` | `11` | `365.7 ns` / `163.3 µs` | `489.1 ns` / `105.7 µs` | `0` |
 
 > 临界额度实测验证：对每个典型用例分别注入临界步数 $N$ 与 $N-1$，`N` 必成功且余额恰为 `0`，`N-1` 必返 `Error::WorkLimit`（嵌套场景分别验证外层索引 `0` 与内层索引 `1`）且无近似结果输出、无终态后回调。
 
@@ -130,9 +130,9 @@
 
 | 平台 | 支持状态 | 实测工具链与数学运行库 |
 | --- | --- | --- |
-| `Linux x86_64` | **已验收（C30-L）** | Clang `23.1.5` + `libstdc++` 15 + LLD `23.1.5` + glibc `2.43`（5 组预设 + 迁移后独立双入口消费 + 裁剪矩阵） |
+| `Linux x86_64` | **已验收（C30-L）** | Clang `23.1.5` + `libstdc++` 15 + LLD `23.1.5` + glibc `2.43`（5 组预设 + 355/355 232 项 0-ULP + 迁移后独立双入口消费 + 裁剪矩阵） |
+| `Windows x86_64` | **已验收（C30-W）** | Clang-CL `23.1.5` + MSVC STL `14.51.36231` + LLD-Link `23.1.5` + Windows SDK `10.0.26100.9169` UCRT（4 组预设 + 355/355 Release 235 项 / Debug 234 项 0-ULP，注：`ucrtbased.dll` 与 `ucrtbase.dll` 在 `erf/erfc` 存在 1 ULP 差异，同运行库下头文件与模块 355/355 位型完全一致） |
 | `macOS` | **待验收（C30-M）** | 未执行原生验收，不预填支持结论 |
-| `Windows` | **待验收（C30-W）** | 未执行原生验收，不预填支持结论 |
 
 以下双入口独立消费示例由 [tools/run_consumer_verification.py](../../tools/run_consumer_verification.py) 在**删除构建目录并迁移单选 `Numerics` 安装树后**实测编译、链接与运行通过（消费端自带 `-O3 -mfma` 且不链接 Python/FLINT/Boost.Math）：
 

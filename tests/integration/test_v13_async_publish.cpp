@@ -8,7 +8,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <unistd.h>
 
 namespace {
 
@@ -54,7 +53,7 @@ struct InlineTrackedExec
 void testV13AsyncPublish(TestCounter& t)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        ("tianshu_test_v13_" + std::to_string(::getpid()));
+        ("tianshu_test_v13_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
 

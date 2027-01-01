@@ -53,7 +53,7 @@ void testInvalidPathsAndBasicSymbols(TianShu::TestSupport::TestCounter& t)
     TS_REQUIRE(t, missing.error().code == DynamicLibraryErrc::NotFound);
 
     // Valid open & symbol invocation.
-    auto lib = DynamicLibrary::open(pluginPath("libtianshu_test_plugin.so"));
+    auto lib = DynamicLibrary::open(pluginPath(TIANSHU_TEST_PLUGIN_FILE));
     TS_REQUIRE(t, lib.has_value() && lib->isLoaded());
 
     // Missing required symbol cleans up cleanly when library goes out of scope.
@@ -95,7 +95,7 @@ void testInvalidPathsAndBasicSymbols(TianShu::TestSupport::TestCounter& t)
 
 void testCallbackUnloadAndSelfWaitRejection(TianShu::TestSupport::TestCounter& t)
 {
-    auto lib = DynamicLibrary::open(pluginPath("libtianshu_test_plugin.so"));
+    auto lib = DynamicLibrary::open(pluginPath(TIANSHU_TEST_PLUGIN_FILE));
     TS_REQUIRE(t, lib.has_value());
 
     struct CallbackState
@@ -166,7 +166,7 @@ void testCallbackUnloadAndSelfWaitRejection(TianShu::TestSupport::TestCounter& t
 
 void testCrossLibDestructorAndPAL11LateExecution(TianShu::TestSupport::TestCounter& t)
 {
-    auto lib = DynamicLibrary::open(pluginPath("libtianshu_test_plugin.so"));
+    auto lib = DynamicLibrary::open(pluginPath(TIANSHU_TEST_PLUGIN_FILE));
     TS_REQUIRE(t, lib.has_value());
 
     auto createObj = lib->symbol<PluginOwnedObject*(int, int*) noexcept>("ts_plugin_create_object");
@@ -223,7 +223,7 @@ void testCrossLibDestructorAndPAL11LateExecution(TianShu::TestSupport::TestCount
     tlsGuard->reset();
 
     // Unproven quiescence test (PAL11): if quiescence is unproven, refuse runtime dlclose!
-    auto libUnproven = DynamicLibrary::open(pluginPath("libtianshu_test_plugin.so"));
+    auto libUnproven = DynamicLibrary::open(pluginPath(TIANSHU_TEST_PLUGIN_FILE));
     TS_REQUIRE(t, libUnproven.has_value());
     libUnproven->markQuiescenceUnproven();
     const auto refused = libUnproven->unload();
@@ -233,7 +233,7 @@ void testCrossLibDestructorAndPAL11LateExecution(TianShu::TestSupport::TestCount
     TS_REQUIRE(t, libUnproven->isUnloading()); // New calls still stopped!
 
     // Clean up first lib's rawObj using a fresh handle (same loaded DSO refcount) or before unloading
-    auto libClean = DynamicLibrary::open(pluginPath("libtianshu_test_plugin.so"));
+    auto libClean = DynamicLibrary::open(pluginPath(TIANSHU_TEST_PLUGIN_FILE));
     TS_REQUIRE(t, libClean.has_value());
     auto cleanDestroy = libClean->symbol<void(PluginOwnedObject*) noexcept>("ts_plugin_destroy_object");
     TS_REQUIRE(t, cleanDestroy.has_value());
@@ -246,9 +246,9 @@ void testA06IndependentSharedLibrariesSymbolIsolation(TianShu::TestSupport::Test
     // A06: Two independent shared libraries each privately linking TianShu components with
     // hidden symbol visibility operate concurrently with isolated ownership and clean unload!
     auto libA = DynamicLibrary::open(
-        pluginPath("libtianshu_test_a06_a.so"), {.visibility = LibraryVisibility::Local});
+        pluginPath(TIANSHU_TEST_A06_A_FILE), {.visibility = LibraryVisibility::Local});
     auto libB = DynamicLibrary::open(
-        pluginPath("libtianshu_test_a06_b.so"), {.visibility = LibraryVisibility::Local});
+        pluginPath(TIANSHU_TEST_A06_B_FILE), {.visibility = LibraryVisibility::Local});
     TS_REQUIRE(t, libA.has_value() && libB.has_value());
 
     {

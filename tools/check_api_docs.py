@@ -30,12 +30,15 @@ LEGACY_MANIFEST_PATH = REF_DIR / "manifest.json"
 LEGACY_SNAPSHOT_PATH = REF_DIR / "snapshots" / "v0.1.0-linux-clang23.json"
 CANDIDATE_MANIFEST_PATH = REF_DIR / "manifest-v0.2.0-c30.json"
 CANDIDATE_SNAPSHOT_PATH = REF_DIR / "snapshots" / "v0.2.0-c30-linux-clang23.json"
+CANDIDATE_WINDOWS_SNAPSHOT_PATH = REF_DIR / "snapshots" / "v0.2.0-c30-windows-clang23.json"
 CONSUMER_REPORT_PATH = ROOT / ".artifacts" / "evidence" / "linux-clang23" / "consumer_matrix_report.json"
+WINDOWS_CONSUMER_REPORT_PATH = ROOT / ".artifacts" / "evidence" / "windows-clang23" / "consumer_matrix_report.json"
 CMAKE_MANIFEST = ROOT / "cmake" / "TianShuManifest.cmake"
 
 CANDIDATE_VERSION = "0.2.0-c30"
 CANDIDATE_DEF_SNAPSHOT = "product-20261231-01"
 CANDIDATE_ID = "linux-clang23-0.2.0-c30"
+CANDIDATE_WINDOWS_ID = "windows-clang23-0.2.0-c30"
 
 LEGACY_25_COMPONENTS = [
     "IO.Reader", "Text.Utf", "Buffers", "IO.Files", "IO.FileReader", "IO.FileMapping",
@@ -354,7 +357,27 @@ def extract_numerics_public_api(header_text: str) -> dict:
     }
 
 
-def load_toolchain_metadata() -> dict:
+def load_toolchain_metadata(platform_key: str = "linux") -> dict:
+    if platform_key == "windows":
+        base = {
+            "platform": "Windows-x86_64",
+            "cxx_compiler": "clang version 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)",
+            "linker": "LLD 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)",
+            "cmake": "cmake version 4.4.5",
+            "ninja": "1.13.2",
+            "libc": "Windows UCRT (Windows SDK 10.0.26100.9169)",
+            "stdlib": "MSVC STL (14.51.36231)",
+            "cxx_standard": "C++23",
+            "numerics_impl_fp_options": ["/clang:-ffp-contract=off (PRIVATE on Numerics impl only)"],
+        }
+        if WINDOWS_CONSUMER_REPORT_PATH.is_file():
+            rep = json.loads(WINDOWS_CONSUMER_REPORT_PATH.read_text(encoding="utf-8"))
+            tc = rep.get("toolchain", {})
+            for k in ("platform", "cxx_compiler", "linker", "cmake", "ninja", "cxx_standard"):
+                if tc.get(k):
+                    base[k] = tc[k]
+        return base
+
     if CONSUMER_REPORT_PATH.is_file():
         rep = json.loads(CONSUMER_REPORT_PATH.read_text(encoding="utf-8"))
         tc = rep.get("toolchain", {})
@@ -372,11 +395,11 @@ def load_toolchain_metadata() -> dict:
             }
     return {
         "platform": "Linux-x86_64",
-        "cxx_compiler": "Clang 23.1.5",
-        "linker": "LLD 23.1.5",
-        "cmake": "CMake 4.4.5",
-        "ninja": "Ninja 1.13.2",
-        "libc": "Ubuntu GLIBC 2.43",
+        "cxx_compiler": "clang version 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)",
+        "linker": "LLD 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117) (compatible with GNU linkers)",
+        "cmake": "cmake version 4.4.5",
+        "ninja": "1.13.2",
+        "libc": "ldd (Ubuntu GLIBC 2.43-2ubuntu2.9) 2.43",
         "stdlib": "libstdc++ (GCC 15 via -stdlib=libstdc++)",
         "cxx_standard": "C++23",
         "numerics_impl_fp_options": ["-ffp-contract=off (PRIVATE on Numerics impl only)"],
@@ -417,7 +440,7 @@ def build_candidate_artifacts(root: Path = ROOT):
             "platform_status": {
                 "Linux": "verified",
                 "macOS": "pending",
-                "Windows": "pending",
+                "Windows": "verified",
             },
         }
 
@@ -441,15 +464,18 @@ def build_candidate_artifacts(root: Path = ROOT):
         manifest_components.append(comp_manifest)
         snapshot_components.append(comp_snap)
 
-    tc = load_toolchain_metadata()
+    tc_linux = load_toolchain_metadata("linux")
+    tc_windows = load_toolchain_metadata("windows")
     manifest = {
         "schema_version": "1.1",
         "version": CANDIDATE_VERSION,
         "candidate": CANDIDATE_ID,
+        "candidate_windows": CANDIDATE_WINDOWS_ID,
         "definition_snapshot": CANDIDATE_DEF_SNAPSHOT,
         "baseline_manifest_preserved": "docs/reference/manifest.json",
         "baseline_snapshot_preserved": "docs/reference/snapshots/v0.1.0-linux-clang23.json",
-        "toolchain_linux": tc,
+        "toolchain_linux": tc_linux,
+        "toolchain_windows": tc_windows,
         "public_component_count": len(manifest_components),
         "added_components_since_v0_1_0": [c for c in public_comps if c not in LEGACY_25_COMPONENTS],
         "optional_bridges": [
@@ -458,7 +484,7 @@ def build_candidate_artifacts(root: Path = ROOT):
                 "export_file": "TianShuBridge_ProcessIPCTargets.cmake",
                 "target": "TianShu::Internal.ProcessIPCBridge",
                 "required_components": ["Process", "IPC"],
-                "platform_status": {"Linux": "verified", "macOS": "pending", "Windows": "pending"},
+                "platform_status": {"Linux": "verified", "macOS": "pending", "Windows": "verified"},
             }
         ],
         "excluded_non_public_responsibilities": [
@@ -470,13 +496,13 @@ def build_candidate_artifacts(root: Path = ROOT):
         "components": manifest_components,
     }
 
-    snapshot = {
+    linux_snapshot = {
         "schema_version": "1.1",
         "version": CANDIDATE_VERSION,
         "candidate": CANDIDATE_ID,
         "definition_snapshot": CANDIDATE_DEF_SNAPSHOT,
         "baseline_snapshot_preserved": "docs/reference/snapshots/v0.1.0-linux-clang23.json",
-        "toolchain": tc,
+        "toolchain": tc_linux,
         "warning_flags": [
             "-Wall", "-Wextra", "-Wpedantic", "-Wconversion",
             "-Wsign-conversion", "-Wswitch-enum", "-Wunused-result", "-Werror",
@@ -484,7 +510,22 @@ def build_candidate_artifacts(root: Path = ROOT):
         "component_count": len(snapshot_components),
         "components": snapshot_components,
     }
-    return manifest, snapshot
+
+    windows_snapshot = {
+        "schema_version": "1.1",
+        "version": CANDIDATE_VERSION,
+        "candidate": CANDIDATE_WINDOWS_ID,
+        "definition_snapshot": CANDIDATE_DEF_SNAPSHOT,
+        "baseline_snapshot_preserved": "docs/reference/snapshots/v0.1.0-linux-clang23.json",
+        "toolchain": tc_windows,
+        "warning_flags": [
+            "/W4", "/WX", "/utf-8", "-Wconversion",
+            "-Wsign-conversion", "-Wswitch-enum", "-Wunused-result",
+        ],
+        "component_count": len(snapshot_components),
+        "components": snapshot_components,
+    }
+    return manifest, linux_snapshot, windows_snapshot
 
 
 def validate_numerics_contract(api_detail: dict, exported_symbols: list[str]) -> list[str]:
@@ -578,6 +619,7 @@ def check_docs(root: Path = ROOT) -> list[str]:
     legacy_snapshot_path = ref_dir / "snapshots" / "v0.1.0-linux-clang23.json"
     cand_manifest_path = ref_dir / "manifest-v0.2.0-c30.json"
     cand_snapshot_path = ref_dir / "snapshots" / "v0.2.0-c30-linux-clang23.json"
+    cand_win_snapshot_path = ref_dir / "snapshots" / "v0.2.0-c30-windows-clang23.json"
 
     errors = []
 
@@ -608,18 +650,17 @@ def check_docs(root: Path = ROOT) -> list[str]:
             if not mp.is_file() or sha256_file(mp) != c.get("module_sha256"):
                 errors.append(f"DOC03: original S0-S6 module {mf} drifted from frozen v0.1.0 snapshot!")
 
-    # 2. Verify versioned C30 candidate manifest & per-overload signature snapshot
-    expected_manifest, expected_snapshot = build_candidate_artifacts(root)
+    # 2. Verify versioned C30 candidate manifest & per-overload signature snapshots (Linux + Windows)
+    expected_manifest, expected_snapshot, expected_win_snapshot = build_candidate_artifacts(root)
     if not cand_manifest_path.is_file():
         errors.append(f"DOC01/DOC04: Missing candidate manifest {cand_manifest_path.relative_to(root)}")
     else:
         actual_manifest = json.loads(cand_manifest_path.read_text(encoding="utf-8"))
-        # Check macOS/Windows are never pre-filled as verified!
+        # Check unverified macOS is NEVER pre-filled as verified!
         for c in actual_manifest.get("components", []):
             ps = c.get("platform_status", {})
-            for plat in ("macOS", "Windows"):
-                if ps.get(plat) != "pending":
-                    errors.append(f"DOC04: platform `{plat}` pre-filled as `{ps.get(plat)}` for `{c.get('component')}` without native sign-off!")
+            if ps.get("macOS") != "pending":
+                errors.append(f"DOC04: platform `macOS` pre-filled as `{ps.get('macOS')}` for `{c.get('component')}` without native sign-off!")
         if actual_manifest != expected_manifest:
             errors.append("DOC01/DOC03: docs/reference/manifest-v0.2.0-c30.json drifted from current headers/modules/CMake manifest or toolchain!")
 
@@ -629,6 +670,13 @@ def check_docs(root: Path = ROOT) -> list[str]:
         actual_snapshot = json.loads(cand_snapshot_path.read_text(encoding="utf-8"))
         if actual_snapshot != expected_snapshot:
             errors.append("DOC03/A18: docs/reference/snapshots/v0.2.0-c30-linux-clang23.json drifted from current headers/overloads/modules/toolchain!")
+
+    if not cand_win_snapshot_path.is_file():
+        errors.append(f"DOC03/DOC04: Missing candidate snapshot {cand_win_snapshot_path.relative_to(root)}")
+    else:
+        actual_win_snapshot = json.loads(cand_win_snapshot_path.read_text(encoding="utf-8"))
+        if actual_win_snapshot != expected_win_snapshot:
+            errors.append("DOC03/A18: docs/reference/snapshots/v0.2.0-c30-windows-clang23.json drifted from current headers/overloads/modules/toolchain!")
 
     # 3. Validate Numerics A18 contract explicitly from live header & module
     num_comp = next((c for c in expected_snapshot["components"] if c["component"] == "Numerics"), None)
@@ -667,6 +715,8 @@ def check_docs(root: Path = ROOT) -> list[str]:
         errors.append("DOC02: docs/reference/compatibility.md does not bind examples to run_consumer_verification.py")
     if "v0.2.0-c30-linux-clang23.json" not in compat_text:
         errors.append("DOC04: docs/reference/compatibility.md does not reference v0.2.0-c30-linux-clang23.json")
+    if "v0.2.0-c30-windows-clang23.json" not in compat_text:
+        errors.append("DOC04: docs/reference/compatibility.md does not reference v0.2.0-c30-windows-clang23.json")
 
     # 6. Check DOC04 relative markdown links & anchors across docs/reference/*.md
     link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
@@ -703,11 +753,18 @@ def main():
     args = parser.parse_args()
 
     if args.generate_candidate:
-        manifest, snapshot = build_candidate_artifacts()
+        manifest, snapshot, win_snapshot = build_candidate_artifacts()
         CANDIDATE_SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CANDIDATE_MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        CANDIDATE_SNAPSHOT_PATH.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"Generated {CANDIDATE_MANIFEST_PATH} and {CANDIDATE_SNAPSHOT_PATH} (v0.1.0 baseline untouched)")
+        CANDIDATE_MANIFEST_PATH.write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+        )
+        CANDIDATE_SNAPSHOT_PATH.write_text(
+            json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+        )
+        CANDIDATE_WINDOWS_SNAPSHOT_PATH.write_text(
+            json.dumps(win_snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+        )
+        print(f"Generated {CANDIDATE_MANIFEST_PATH}, {CANDIDATE_SNAPSHOT_PATH}, and {CANDIDATE_WINDOWS_SNAPSHOT_PATH} (v0.1.0 baseline untouched)")
 
     errors = check_docs()
     if errors:
@@ -715,7 +772,7 @@ def main():
             print(f"[ERROR] {e}", file=sys.stderr)
         sys.exit(1)
 
-    manifest, snapshot = build_candidate_artifacts()
+    manifest, snapshot, _ = build_candidate_artifacts()
     num_snap = next(c for c in snapshot["components"] if c["component"] == "Numerics")
     print(
         f"API docs verification PASSED: "

@@ -374,6 +374,13 @@ int main(int argc, char** argv)
 #else
     const std::string entryTag = "header";
 #endif
+#if defined(_WIN32)
+    const std::string candidateTag = "windows-clang23-0.2.0-c30";
+#elif defined(__APPLE__)
+    const std::string candidateTag = "macos-clang23-0.2.0-c30";
+#else
+    const std::string candidateTag = "linux-clang23-0.2.0-c30";
+#endif
 
     std::vector<std::string> obsEntries;
     for (int fi = 4; fi < argc; ++fi) {
@@ -417,7 +424,7 @@ int main(int argc, char** argv)
     }
     ofs << "{\n"
         << "  \"source\": \"external_cpp\",\n"
-        << "  \"candidate\": \"linux-clang23-0.2.0-c30\",\n"
+        << "  \"candidate\": \"" << candidateTag << "\",\n"
         << "  \"build\": \"" << buildTag << "\",\n"
         << "  \"environment\": \"" << envTag << "\",\n"
         << "  \"entry\": \"" << entryTag << "\",\n"

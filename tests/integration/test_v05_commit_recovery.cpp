@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -135,7 +134,7 @@ void testV05CommitRecovery(TestCounter& t)
     // CASE2: C16 FileStaging with identical generic publish logic
     {
         const auto dir = std::filesystem::temp_directory_path() /
-            ("tianshu_test_v05_" + std::to_string(::getpid()));
+            ("tianshu_test_v05_" + std::to_string(TianShu::TestSupport::currentProcessId()));
         std::filesystem::remove_all(dir);
         std::filesystem::create_directories(dir);
 

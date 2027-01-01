@@ -4,6 +4,7 @@
 #include "ipc_internal.hpp"
 #include "test_assert.hpp"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>

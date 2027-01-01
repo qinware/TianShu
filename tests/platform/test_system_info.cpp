@@ -22,33 +22,40 @@ static_assert(CanBorrowCpus<const Snapshot&>);
 static_assert(!CanBorrowCpus<Snapshot&&>);
 static_assert(!CanBorrowCpus<const Snapshot&&>);
 
-void testLiveLinuxSnapshot(TianShu::TestSupport::TestCounter& t)
+void testLiveHostSnapshot(TianShu::TestSupport::TestCounter& t)
 {
     const Snapshot snap = Snapshot::query();
 
-    // Real Linux page & allocation granularity must be Known and a power of 2 >= 4096.
+    // Real page & allocation granularity must be Known and powers of 2 >= 4096.
     TS_REQUIRE(t, snap.pageGranularity().isKnown());
     const std::size_t ps = *snap.pageGranularity().value();
     TS_REQUIRE(t, ps >= 4096 && (ps & (ps - 1)) == 0);
     TS_REQUIRE(t, snap.allocationGranularity().isKnown());
-    TS_REQUIRE(t, *snap.allocationGranularity().value() == ps);
+    const std::size_t ag = *snap.allocationGranularity().value();
+#if defined(_WIN32)
+    TS_REQUIRE(t, ag >= ps && (ag & (ag - 1)) == 0 && (ag % ps) == 0);
+#else
+    TS_REQUIRE(t, ag == ps);
+#endif
     TS_REQUIRE(t, !snap.pageGranularity().context().scope().empty());
     TS_REQUIRE(t, snap.pageGranularity().context().sampleId() > 0);
 
-    // Real Linux sched_getaffinity must return >= 1 CPU with domain/group/id.
+    // Real OS affinity query must return >= 1 CPU with domain/group/id.
     const auto cpus = snap.availableCpus();
     TS_REQUIRE(t, cpus.isKnown());
     TS_REQUIRE(t, !cpus.value()->empty());
     for (const auto& cpu : *cpus.value()) {
         TS_REQUIRE(t, cpu.domain == 0);
+#if !defined(_WIN32)
         TS_REQUIRE(t, cpu.group == 0);
+#endif
     }
 
-    // Real Linux /proc/meminfo physical memory total should be known and > 0.
+    // Real OS physical memory total should be known and > 0.
     TS_REQUIRE(t, snap.physicalMemoryTotalBytes().isKnown());
     TS_REQUIRE(t, *snap.physicalMemoryTotalBytes().value() > 0);
 
-    // Independent Linux queries never falsely claim atomic joint consistency.
+    // Independent OS queries never falsely claim atomic joint consistency.
     TS_REQUIRE(t, !snap.isCoherentJointSnapshot());
 }
 
@@ -118,7 +125,7 @@ void testCpuSetChangeAcrossSamples(TianShu::TestSupport::TestCounter& t)
 int main()
 {
     TianShu::TestSupport::TestCounter t;
-    testLiveLinuxSnapshot(t);
+    testLiveHostSnapshot(t);
     testPartialFailureIsolationAndKnownEmpty(t);
     testPhysicalTotalVsProcessLimitBoundary(t);
     testCpuSetChangeAcrossSamples(t);

@@ -2,6 +2,7 @@
   "schema_version": "1.1",
   "version": "0.2.0-c30",
   "candidate": "linux-clang23-0.2.0-c30",
+  "candidate_windows": "windows-clang23-0.2.0-c30",
   "definition_snapshot": "product-20261231-01",
   "baseline_manifest_preserved": "docs/reference/manifest.json",
   "baseline_snapshot_preserved": "docs/reference/snapshots/v0.1.0-linux-clang23.json",
@@ -16,6 +17,19 @@
     "cxx_standard": "C++23",
     "numerics_impl_fp_options": [
       "-ffp-contract=off (PRIVATE on Numerics impl only)"
+    ]
+  },
+  "toolchain_windows": {
+    "platform": "Windows-x86_64",
+    "cxx_compiler": "clang version 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)",
+    "linker": "LLD 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)",
+    "cmake": "cmake version 4.4.5",
+    "ninja": "1.13.2",
+    "libc": "Windows UCRT (Windows SDK 10.0.26100.9169)",
+    "stdlib": "MSVC STL (14.51.36231)",
+    "cxx_standard": "C++23",
+    "numerics_impl_fp_options": [
+      "/clang:-ffp-contract=off (PRIVATE on Numerics impl only)"
     ]
   },
   "public_component_count": 26,
@@ -34,7 +48,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     }
   ],
@@ -81,7 +95,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -105,7 +119,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -125,7 +139,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -157,7 +171,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -187,7 +201,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -213,7 +227,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -236,7 +250,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -259,7 +273,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -281,7 +295,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -304,7 +318,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -335,7 +349,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -365,7 +379,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -403,7 +417,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -426,7 +440,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -450,7 +464,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -476,7 +490,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -503,7 +517,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -534,7 +548,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -560,7 +574,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -584,7 +598,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -611,7 +625,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -644,7 +658,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -673,7 +687,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -706,7 +720,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -736,7 +750,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       }
     },
     {
@@ -767,7 +781,7 @@
       "platform_status": {
         "Linux": "verified",
         "macOS": "pending",
-        "Windows": "pending"
+        "Windows": "verified"
       },
       "overload_count": 15,
       "tail_encoding": {

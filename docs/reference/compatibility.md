@@ -97,19 +97,20 @@ target_link_libraries(app PRIVATE TianShu::Headers.Process TianShu::Headers.IPC)
 
 | 项 | 值 |
 | --- | --- |
-| 候选版本与身份 | `0.2.0-c30` / `linux-clang23-0.2.0-c30`（原 `0.1.0` / `224c359` 快照与清单完整只读保留） |
+| 候选版本与身份 | `0.2.0-c30` / `linux-clang23-0.2.0-c30` + `windows-clang23-0.2.0-c30`（原 `0.1.0` / `224c359` 快照与清单完整只读保留） |
 | 数值定义快照 | `product-20261231-01`（继承 `baseline-20261231-06` 全部 100 条原件并扩充至 355 条产品参考） |
-| 验收平台 | `Linux x86_64` 已验收；`macOS`、`Windows` 保留**待验收**（不预填） |
-| 工具链与运行库 | Clang `23.1.5` + `libstdc++` 15 + LLD `23.1.5` + glibc `2.43` + CMake `4.4.5` + Ninja `1.13.2` |
-| 数值浮点与并发隔离 | 仅 `src/numerics/` 目标 `PRIVATE -ffp-contract=off`（不向消费端或其他组件传播）；内部不调用 glibc `std::lgamma`（已实测其写入全局 `__signgam` 存在 TSan 竞争），零全局可变状态 |
-| 版本化声明快照 | [v0.2.0-c30-linux-clang23.json](snapshots/v0.2.0-c30-linux-clang23.json)（含逐重载声明与 R30 `Tail` 编码映射） |
+| 验收平台 | `Linux x86_64` 已验收、`Windows x86_64` 已验收；`macOS` 保留**待验收**（不预填） |
+| Linux 工具链与运行库 | Clang `23.1.5` + `libstdc++` 15 + LLD `23.1.5` + glibc `2.43` + CMake `4.4.5` + Ninja `1.13.2` |
+| Windows 工具链与运行库 | Clang-CL `23.1.5` + MSVC STL `14.51.36231` + LLD-Link `23.1.5` + Windows SDK `10.0.26100.9169` UCRT + CMake `4.4.5` + Ninja `1.13.2` |
+| 数值浮点与并发隔离 | 仅 `src/numerics/` 目标 `PRIVATE -ffp-contract=off`（Windows 为 `/clang:-ffp-contract=off`，均不向消费端或其他组件传播）；内部不调用 `std::lgamma`，零全局可变状态 |
+| 版本化声明快照 | [v0.2.0-c30-linux-clang23.json](snapshots/v0.2.0-c30-linux-clang23.json) 与 [v0.2.0-c30-windows-clang23.json](snapshots/v0.2.0-c30-windows-clang23.json)（含逐重载声明与 R30 `Tail` 编码映射） |
 | 版本化机器清单 | [manifest-v0.2.0-c30.json](manifest-v0.2.0-c30.json)（26 项公开组件） |
-| 旧组件回归结论 | 原 25 项 S0–S6 组件逐项复验双入口、混用、裁剪（含移除 `Numerics` 后的 `IO.Reader` 独立安装）与缺件诊断，零新增扫描、查找或链接依赖 |
+| 旧组件回归结论 | 原 25 项 S0–S6 组件在 Linux 与 Windows 均逐项复验双入口、混用、裁剪（含移除 `Numerics` 后的 `IO.Reader` 独立安装）与缺件诊断，零新增扫描、查找或链接依赖 |
 
 ### 示例 D：单选 `Numerics`（迁移安装树双入口，覆盖全部 13 个标量重载与两类求根回调）
 
-由 [tools/run_consumer_verification.py](../../tools/run_consumer_verification.py) 在删除构建目录并迁移单选 `Numerics` 安装前缀后，分别以 `TianShu::Headers.Numerics`（`CXX_SCAN_FOR_MODULES OFF`）和 `TianShu::Numerics`（`CXX_SCAN_FOR_MODULES ON`）在 `-O3 -mfma -Wswitch-enum -Wunused-result -Werror` 下独立编译运行：
+由 [tools/run_consumer_verification.py](../../tools/run_consumer_verification.py) 在删除构建目录并迁移单选 `Numerics` 安装前缀后，分别以 `TianShu::Headers.Numerics`（`CXX_SCAN_FOR_MODULES OFF`）和 `TianShu::Numerics`（`CXX_SCAN_FOR_MODULES ON`）在消费端开启 FMA（Linux `-O3 -mfma` / Windows `/O2 /arch:AVX2 /clang:-mfma`）与严格告警下独立编译运行：
 
 - 全部 13 个标量重载的正例、非法参数拒绝（余额不变）、R30 非法 `Tail`（`static_cast<Tail>(2U)`，返回 `InvalidArgument` 且余额不变）及显式单位参数等价性全部通过；
 - `bracketed_root` 普通回调与可失败回调（含 M14 嵌套 `beta_probability` 的 `2N - 1` 预算隔离与错误索引 0/1 区分）通过，且 5 类违规回调与未导出的 `TianShu::Numerics::detail::RootBracketState` 在两入口均编译期拒绝；
-- `ldd` 确认零 Python/FLINT/Boost.Math 运行时依赖；详细用法与保证上界见 [数值计算参考](numerics.md#numerics)。
+- Linux `ldd` 与 Windows `llvm-readobj --coff-imports` 均确认零 Python/FLINT/Boost.Math 运行时依赖；详细用法与保证上界见 [数值计算参考](numerics.md#numerics)。

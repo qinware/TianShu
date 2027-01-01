@@ -15,6 +15,26 @@ namespace {
 
 using namespace TianShu::System;
 
+std::optional<std::string> readEnvVar(const char* name)
+{
+#if defined(_WIN32)
+    char* raw = nullptr;
+    std::size_t len = 0;
+    if (_dupenv_s(&raw, &len, name) != 0 || raw == nullptr) {
+        return std::nullopt;
+    }
+    std::string val(raw);
+    std::free(raw);
+    return val;
+#else
+    const char* raw = std::getenv(name);
+    if (raw == nullptr) {
+        return std::nullopt;
+    }
+    return std::string(raw);
+#endif
+}
+
 // Child helper mode when this test binary re-executes itself for argv/env/sleep checks!
 int runChildHelper(int argc, char** argv)
 {
@@ -30,9 +50,9 @@ int runChildHelper(int argc, char** argv)
         for (int i = 4; i < argc; ++i) {
             out << "ARG[" << (i - 4) << "]=" << argv[i] << "\n";
         }
-        const char* valA = std::getenv("TS_ENV_A");
-        const char* valPath = std::getenv("PATH");
-        out << "TS_ENV_A=" << (valA ? valA : "<UNSET>") << "\n";
+        const auto valA = readEnvVar("TS_ENV_A");
+        const auto valPath = readEnvVar("PATH");
+        out << "TS_ENV_A=" << (valA ? *valA : "<UNSET>") << "\n";
         out << "HAS_PATH=" << (valPath ? "1" : "0") << "\n";
         return 7;
     }
@@ -142,8 +162,11 @@ void testArgvVerbatimAndEnvPolicies(TianShu::TestSupport::TestCounter& t, const 
     TS_REQUIRE(t, status2.has_value() && status2->exitCode() == 7);
     TS_REQUIRE(t, detail::ProcessTestAccess::waitpidReapCount(*proc) == 1);
 
-    std::ifstream in(outFile);
-    std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::string content;
+    {
+        std::ifstream in(outFile);
+        content.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    }
     TS_REQUIRE(t, content.find("ARGC=3\n") != std::string::npos);
     TS_REQUIRE(t, content.find("ARG[0]=\n") != std::string::npos);
     TS_REQUIRE(t, content.find("ARG[1]=hello world\n") != std::string::npos);
@@ -163,8 +186,11 @@ void testArgvVerbatimAndEnvPolicies(TianShu::TestSupport::TestCounter& t, const 
     auto procEmpty = Process::start(emptyRep);
     TS_REQUIRE(t, procEmpty.has_value());
     TS_REQUIRE(t, procEmpty->wait(std::chrono::steady_clock::now() + std::chrono::seconds(5)).has_value());
-    std::ifstream in2(outFile);
-    std::string content2((std::istreambuf_iterator<char>(in2)), std::istreambuf_iterator<char>());
+    std::string content2;
+    {
+        std::ifstream in2(outFile);
+        content2.assign((std::istreambuf_iterator<char>(in2)), std::istreambuf_iterator<char>());
+    }
     TS_REQUIRE(t, content2.find("HAS_PATH=0\n") != std::string::npos);
     std::filesystem::remove(outFile);
 }

@@ -9,7 +9,6 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
 
 namespace {
 
@@ -23,7 +22,7 @@ using TianShu::TestSupport::TestCounter;
 void testV07ImmutableOutput(TestCounter& t)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        ("tianshu_test_v07_" + std::to_string(::getpid()));
+        ("tianshu_test_v07_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
 

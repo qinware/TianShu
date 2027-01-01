@@ -6,8 +6,19 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 namespace {
 
@@ -20,7 +31,7 @@ using TianShu::TestSupport::TestCounter;
 std::filesystem::path makeTempDir(const char* name)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        (std::string("tianshu_test_") + name + "_" + std::to_string(::getpid()));
+        (std::string("tianshu_test_") + name + "_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir;
@@ -45,7 +56,7 @@ void testFileReaderOpenRebindAndClose(TestCounter& t)
     TS_REQUIRE(t, reader.has_value() && reader->isOpen());
 
     // Rebind pathA to pathB after opening: reader STILL reads original object A!
-    std::filesystem::rename(pathB, pathA);
+    TS_REQUIRE(t, TianShu::TestSupport::rebindPathForTest(pathB, pathA));
 
     std::array<std::byte, 7> buf{};
     TS_CHECK(t, read_exact(*reader, 0, buf).has_value());
@@ -66,7 +77,19 @@ void testFileReaderOpenRebindAndClose(TestCounter& t)
     auto missing = FileReader::open(dir / "does_not_exist.txt");
     TS_CHECK(t, !missing && missing.error().code == FileReaderOpenErrc::NotFound);
 
-    // Opening unreadable file reports PermissionDenied (when non-root)
+    // Opening unreadable/locked file reports PermissionDenied
+#if defined(_WIN32)
+    {
+        const auto secret = dir / "denied.txt";
+        writeText(secret, "NOPE");
+        HANDLE lockH = ::CreateFileW(
+            secret.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        TS_REQUIRE(t, lockH != INVALID_HANDLE_VALUE);
+        auto denied = FileReader::open(secret);
+        TS_CHECK(t, !denied && denied.error().code == FileReaderOpenErrc::PermissionDenied);
+        ::CloseHandle(lockH);
+    }
+#else
     if (::geteuid() != 0) {
         const auto secret = dir / "denied.txt";
         writeText(secret, "NOPE");
@@ -75,6 +98,7 @@ void testFileReaderOpenRebindAndClose(TestCounter& t)
         TS_CHECK(t, !denied && denied.error().code == FileReaderOpenErrc::PermissionDenied);
         ::chmod(secret.c_str(), 0644);
     }
+#endif
 
     std::filesystem::remove_all(dir);
 }

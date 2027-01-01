@@ -41,40 +41,73 @@ import sys
 import time
 from pathlib import Path
 
+IS_WINDOWS = platform.system() == "Windows"
+EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
+
 ROOT = Path(__file__).resolve().parent.parent
-WORK = ROOT / ".artifacts" / "consumer_matrix_linux"
-EVIDENCE_OUT = ROOT / ".artifacts" / "evidence" / "linux-clang23" / "consumer_matrix_report.json"
+WORK = ROOT / ".artifacts" / ("consumer_matrix_windows" if IS_WINDOWS else "consumer_matrix_linux")
+EVIDENCE_OUT = (
+    ROOT / ".artifacts" / "evidence"
+    / ("windows-clang23" if IS_WINDOWS else "linux-clang23")
+    / "consumer_matrix_report.json"
+)
 CMAKE_MANIFEST = ROOT / "cmake" / "TianShuManifest.cmake"
 
-FALLBACK_TOOLCHAIN_BINS = [
-    "/home/chinboy/.atominno/cpp/tools/llvm/23.1.5/linux-x86_64/c3107384835f7887/bin",
-    "/home/chinboy/.atominno/cpp/tools/cmake/4.4.5/linux-x86_64/ed85135c5a5135b4/bin",
-    "/home/chinboy/.atominno/cpp/tools/ninja/1.13.2/linux-x86_64/5749cbc4e6682735",
-]
+FALLBACK_TOOLCHAIN_BINS = (
+    []
+    if IS_WINDOWS
+    else [
+        "/home/chinboy/.atominno/cpp/tools/llvm/23.1.5/linux-x86_64/c3107384835f7887/bin",
+        "/home/chinboy/.atominno/cpp/tools/cmake/4.4.5/linux-x86_64/ed85135c5a5135b4/bin",
+        "/home/chinboy/.atominno/cpp/tools/ninja/1.13.2/linux-x86_64/5749cbc4e6682735",
+    ]
+)
 
 
 def build_env() -> dict[str, str]:
     env = os.environ.copy()
     existing = env.get("PATH", "")
-    extra = [p for p in FALLBACK_TOOLCHAIN_BINS if Path(p).is_dir() and p not in existing.split(":")]
+    sep = os.pathsep
+    extra = [p for p in FALLBACK_TOOLCHAIN_BINS if Path(p).is_dir() and p not in existing.split(sep)]
     if extra:
-        env["PATH"] = ":".join(extra) + (":" + existing if existing else "")
+        env["PATH"] = sep.join(extra) + (sep + existing if existing else "")
     return env
 
 
 ENV = build_env()
 
-COMMON_CMAKE_FLAGS = [
-    "-G", "Ninja",
-    "-DCMAKE_CXX_COMPILER=clang++",
-    "-DCMAKE_CXX_STANDARD=23",
-    "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
-    "-DCMAKE_CXX_EXTENSIONS=OFF",
-    "-DCMAKE_CXX_FLAGS=-stdlib=libstdc++",
-    "-DCMAKE_EXE_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
-    "-DCMAKE_SHARED_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
-    "-DCMAKE_BUILD_TYPE=Release",
-]
+if IS_WINDOWS:
+    COMMON_CMAKE_FLAGS = [
+        "-G", "Ninja",
+        "-DCMAKE_CXX_COMPILER=clang-cl",
+        "-DCMAKE_LINKER=lld-link",
+        "-DCMAKE_CXX_STANDARD=23",
+        "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
+        "-DCMAKE_CXX_EXTENSIONS=OFF",
+        "-DCMAKE_BUILD_TYPE=Release",
+    ]
+    STRICT_WARN_CMAKE = (
+        "/W4 /WX /utf-8 -Wconversion -Wsign-conversion -Wswitch-enum "
+        "-Wunused-result -Wno-unused-command-line-argument"
+    )
+    FMA_CONSUMER_OPTS_CMAKE = f"/O2 /arch:AVX2 /clang:-mfma {STRICT_WARN_CMAKE}"
+else:
+    COMMON_CMAKE_FLAGS = [
+        "-G", "Ninja",
+        "-DCMAKE_CXX_COMPILER=clang++",
+        "-DCMAKE_CXX_STANDARD=23",
+        "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
+        "-DCMAKE_CXX_EXTENSIONS=OFF",
+        "-DCMAKE_CXX_FLAGS=-stdlib=libstdc++",
+        "-DCMAKE_EXE_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
+        "-DCMAKE_BUILD_TYPE=Release",
+    ]
+    STRICT_WARN_CMAKE = (
+        "-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion "
+        "-Wswitch-enum -Wunused-result -Werror"
+    )
+    FMA_CONSUMER_OPTS_CMAKE = f"-O3 -mfma {STRICT_WARN_CMAKE}"
 
 # All public components: (component_name, header_rel, smoke_expr_cpp)
 PUBLIC_COMPONENTS = [
@@ -167,6 +200,23 @@ def probe_toolchain_identity() -> dict[str, str]:
         p, _ = run(cmd)
         lines = [ln.strip() for ln in (p.stdout + "\n" + p.stderr).splitlines() if ln.strip()]
         return lines[0] if lines else "unknown"
+
+    if IS_WINDOWS:
+        vc_ver = ENV.get("VCToolsVersion", "").strip()
+        sdk_ver = ENV.get("WindowsSDKVersion", "").strip().rstrip("\\")
+        arch = "x86_64" if platform.machine().lower() in ("amd64", "x86_64") else platform.machine()
+        return {
+            "os": "Windows",
+            "arch": arch,
+            "platform": f"Windows-{arch}",
+            "cxx_compiler": first_line(["clang-cl", "--version"]),
+            "linker": first_line(["lld-link", "--version"]),
+            "cmake": first_line(["cmake", "--version"]),
+            "ninja": first_line(["ninja", "--version"]),
+            "libc": f"Windows UCRT (Windows SDK {sdk_ver})" if sdk_ver else "Windows UCRT",
+            "stdlib": f"MSVC STL ({vc_ver})" if vc_ver else "MSVC STL",
+            "cxx_standard": "C++23",
+        }
 
     return {
         "os": platform.system(),
@@ -264,7 +314,7 @@ def verify_all_public_headers_and_modules(prefix: Path, expected_components: lis
         "find_package(TianShu CONFIG REQUIRED COMPONENTS " + " ".join(c for c, _, _ in comp_entries) + ")",
         "find_package(TianShu CONFIG REQUIRED COMPONENTS IO.Reader Headers.IO.Reader Buffers Headers.Buffers Numerics Headers.Numerics)",
         "",
-        "set(STRICT_WARN -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wswitch-enum -Wunused-result -Werror)",
+        f"set(STRICT_WARN {STRICT_WARN_CMAKE})",
     ]
 
     hdr_exes = []
@@ -445,15 +495,15 @@ int main()
 
     passed_headers = []
     for comp, exe in hdr_exes:
-        run([str(bdir / exe)])
+        run([str(bdir / f"{exe}{EXE_SUFFIX}")])
         passed_headers.append(comp)
 
     passed_modules = []
     for comp, exe in mod_exes:
-        run([str(bdir / exe)])
+        run([str(bdir / f"{exe}{EXE_SUFFIX}")])
         passed_modules.append(comp)
 
-    run([str(bdir / "mixed_a03")])
+    run([str(bdir / f"mixed_a03{EXE_SUFFIX}")])
 
     # Negative compile checks (A02): private detail symbols MUST NOT be exported from modules!
     neg_checks = [
@@ -510,7 +560,7 @@ def verify_numerics_standalone_consumer():
     assert not list(num_mod_prefix.rglob("*numerics_internal*")), "numerics_internal.hpp leaked into install!"
 
     # 2. Verify -ffp-contract=off is applied to src/numerics/*.cpp ONLY and NOT exported in target interface!
-    num_cmds = [c["command"] for c in (compile_cmds or []) if "src/numerics/" in c["file"]]
+    num_cmds = [c["command"] for c in (compile_cmds or []) if "src/numerics/" in c["file"].replace("\\", "/")]
     assert num_cmds and all("-ffp-contract=off" in cmd for cmd in num_cmds), "Numerics impl missing -ffp-contract=off!"
     targets_cmake = (num_mod_prefix / "lib" / "cmake" / "TianShu" / "TianShuHeaders_NumericsTargets.cmake").read_text(encoding="utf-8")
     assert "ffp-contract" not in targets_cmake, "Numerics leaked -ffp-contract=off into INTERFACE_COMPILE_OPTIONS!"
@@ -858,7 +908,7 @@ find_package(TianShu CONFIG REQUIRED COMPONENTS {comp_req})
 add_executable(app main.cpp)
 set_target_properties(app PROPERTIES CXX_SCAN_FOR_MODULES {scan})
 {def_line}
-target_compile_options(app PRIVATE -O3 -mfma -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wswitch-enum -Wunused-result -Werror)
+target_compile_options(app PRIVATE {FMA_CONSUMER_OPTS_CMAKE})
 target_link_libraries(app PRIVATE {tgt})
 """,
             encoding="utf-8",
@@ -866,13 +916,17 @@ target_link_libraries(app PRIVATE {tgt})
         bdir = cdir / "b"
         run(["cmake", "-S", str(cdir), "-B", str(bdir), *COMMON_CMAKE_FLAGS, f"-DCMAKE_PREFIX_PATH={prefix}"])
         run(["cmake", "--build", str(bdir), "--parallel", "8"])
-        run([str(bdir / "app")])
+        exe_path = bdir / f"app{EXE_SUFFIX}"
+        run([str(exe_path)])
 
         # Verify zero runtime dependency on Python, FLINT, or Boost!
-        ldd_p, _ = run(["ldd", str(bdir / "app")])
-        ldd_txt = ldd_p.stdout.lower()
+        if IS_WINDOWS:
+            dep_p, _ = run(["llvm-readobj", "--coff-imports", str(exe_path)])
+        else:
+            dep_p, _ = run(["ldd", str(exe_path)])
+        dep_txt = dep_p.stdout.lower()
         for bad_lib in ("python", "flint", "boost", "gmp", "mpfr"):
-            assert bad_lib not in ldd_txt, f"Forbidden runtime dependency `{bad_lib}` linked into {entry_name}!"
+            assert bad_lib not in dep_txt, f"Forbidden runtime dependency `{bad_lib}` linked into {entry_name}!"
 
         entry_results[entry_name] = {
             "status": "PASSED",
@@ -1011,7 +1065,7 @@ target_link_libraries(bad PRIVATE TianShu::Headers.IO.FileStaging)
     )
     run(["cmake", "-S", str(fs_pos), "-B", str(fs_pos / "b"), *COMMON_CMAKE_FLAGS, f"-DCMAKE_PREFIX_PATH={fs_prefix}"])
     run(["cmake", "--build", str(fs_pos / "b"), "--target", "ok"])
-    run([str(fs_pos / "b" / "ok")])
+    run([str(fs_pos / "b" / f"ok{EXE_SUFFIX}")])
     p_a09, _ = run(["cmake", "--build", str(fs_pos / "b"), "--target", "bad"], expect_ok=False)
     assert p_a09.returncode != 0, "A09 violated: FilePublication leaked into IO.FileStaging!"
     results["a09_file_staging_isolated"] = True
@@ -1071,7 +1125,7 @@ int main() {
     )
     run(["cmake", "-S", str(mb_cons), "-B", str(mb_cons / "b"), *COMMON_CMAKE_FLAGS, f"-DCMAKE_PREFIX_PATH={mb_prefix}"])
     run(["cmake", "--build", str(mb_cons / "b")])
-    run([str(mb_cons / "b" / "mb")])
+    run([str(mb_cons / "b" / f"mb{EXE_SUFFIX}")])
     results["a10_b06_memory_budgeted_without_ledgers"] = True
 
     # 6. Resources.Hierarchy alone (A10)
@@ -1142,7 +1196,7 @@ int main(int argc, char** argv)
     )
     run(["cmake", "-S", str(pi_cons), "-B", str(pi_cons / "b"), *COMMON_CMAKE_FLAGS, f"-DCMAKE_PREFIX_PATH={pi_prefix}"])
     run(["cmake", "--build", str(pi_cons / "b")])
-    run([str(pi_cons / "b" / "x09")])
+    run([str(pi_cons / "b" / f"x09{EXE_SUFFIX}")])
     results["pal01_x09_process_ipc_split_and_combined"] = True
 
     return results
@@ -1297,7 +1351,7 @@ def main():
 
     report = {
         "status": "PASSED",
-        "candidate": "linux-clang23-0.2.0-c30",
+        "candidate": "windows-clang23-0.2.0-c30" if IS_WINDOWS else "linux-clang23-0.2.0-c30",
         "definition_snapshot": "product-20261231-01",
         "toolchain": toolchain,
         "public_component_count": len(expected_components),

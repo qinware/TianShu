@@ -29,8 +29,13 @@
 #include <numeric>
 #include <span>
 #include <string>
-#include <unistd.h>
 #include <vector>
+
+#if defined(_WIN32)
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -178,7 +183,12 @@ int main()
     const auto sArenaHier = computeStats(arenaHier);
 
     // 3. Buffer O(1) slice & IO.FileReader vs IO.FileMapping (64 KiB file, 4 KiB reads)
-    const auto tmpFile = std::filesystem::temp_directory_path() / ("tianshu_bench_" + std::to_string(::getpid()) + ".bin");
+#if defined(_WIN32)
+    const auto pidVal = static_cast<unsigned long long>(::_getpid());
+#else
+    const auto pidVal = static_cast<unsigned long long>(::getpid());
+#endif
+    const auto tmpFile = std::filesystem::temp_directory_path() / ("tianshu_bench_" + std::to_string(pidVal) + ".bin");
     std::vector<std::byte> fileData(65536, std::byte{0x42});
     {
         std::ofstream ofs(tmpFile, std::ios::binary | std::ios::trunc);
@@ -274,9 +284,15 @@ int main()
 
     // Emit clean JSON
     std::printf("{\n");
+#if defined(_WIN32)
+    std::printf("  \"platform\": \"Windows-x86_64\",\n");
+    std::printf("  \"build_type\": \"Release (/O2)\",\n");
+    std::printf("  \"compiler\": \"Clang-CL 23.1.5 + MSVC STL 14.51 + LLD-Link 23.1.5\",\n");
+#else
     std::printf("  \"platform\": \"Linux-x86_64\",\n");
     std::printf("  \"build_type\": \"Release (-O3)\",\n");
     std::printf("  \"compiler\": \"Clang 23.1.5 + libstdc++ 15 + LLD 23.1.5\",\n");
+#endif
     std::printf("  \"batches\": %zu,\n", kBatches);
     std::printf("  \"sink_checksum\": %llu,\n", static_cast<unsigned long long>(sink));
     std::printf("  \"benchmarks\": {\n");

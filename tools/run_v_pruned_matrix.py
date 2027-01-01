@@ -12,33 +12,59 @@ Tests independent pruned installs (build dir deleted + install dir relocated) fo
 
 import json
 import os
+import platform
 import shutil
 import subprocess
 import time
 from pathlib import Path
 
+IS_WINDOWS = platform.system() == "Windows"
+EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
+
 ROOT = Path(__file__).resolve().parent.parent
-WORK = ROOT / ".artifacts" / "v_pruned_matrix_linux"
-REPORT_PATH = ROOT / ".artifacts" / "evidence" / "linux-clang23" / "v_pruned_matrix_report.json"
+WORK = ROOT / ".artifacts" / ("v_pruned_matrix_windows" if IS_WINDOWS else "v_pruned_matrix_linux")
+REPORT_PATH = (
+    ROOT / ".artifacts" / "evidence"
+    / ("windows-clang23" if IS_WINDOWS else "linux-clang23")
+    / "v_pruned_matrix_report.json"
+)
 
-TOOLCHAIN_BINS = [
-    "/home/chinboy/.atominno/cpp/tools/llvm/23.1.5/linux-x86_64/c3107384835f7887/bin",
-    "/home/chinboy/.atominno/cpp/tools/cmake/4.4.5/linux-x86_64/ed85135c5a5135b4/bin",
-    "/home/chinboy/.atominno/cpp/tools/ninja/1.13.2/linux-x86_64/5749cbc4e6682735",
-]
+TOOLCHAIN_BINS = (
+    []
+    if IS_WINDOWS
+    else [
+        "/home/chinboy/.atominno/cpp/tools/llvm/23.1.5/linux-x86_64/c3107384835f7887/bin",
+        "/home/chinboy/.atominno/cpp/tools/cmake/4.4.5/linux-x86_64/ed85135c5a5135b4/bin",
+        "/home/chinboy/.atominno/cpp/tools/ninja/1.13.2/linux-x86_64/5749cbc4e6682735",
+    ]
+)
 ENV = os.environ.copy()
-ENV["PATH"] = ":".join(TOOLCHAIN_BINS) + ":" + ENV.get("PATH", "")
+if TOOLCHAIN_BINS:
+    ENV["PATH"] = os.pathsep.join(TOOLCHAIN_BINS) + os.pathsep + ENV.get("PATH", "")
 
-COMMON_FLAGS = [
-    "-G", "Ninja",
-    "-DCMAKE_CXX_COMPILER=clang++",
-    "-DCMAKE_CXX_STANDARD=23",
-    "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
-    "-DCMAKE_CXX_EXTENSIONS=OFF",
-    "-DCMAKE_CXX_FLAGS=-stdlib=libstdc++",
-    "-DCMAKE_EXE_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
-    "-DCMAKE_BUILD_TYPE=Release",
-]
+if IS_WINDOWS:
+    COMMON_FLAGS = [
+        "-G", "Ninja",
+        "-DCMAKE_CXX_COMPILER=clang-cl",
+        "-DCMAKE_LINKER=lld-link",
+        "-DCMAKE_CXX_STANDARD=23",
+        "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
+        "-DCMAKE_CXX_EXTENSIONS=OFF",
+        "-DCMAKE_BUILD_TYPE=Release",
+    ]
+    WARN_FLAGS_CMAKE = "/W4 /WX /utf-8 -Wconversion -Wsign-conversion -Wno-unused-command-line-argument"
+else:
+    COMMON_FLAGS = [
+        "-G", "Ninja",
+        "-DCMAKE_CXX_COMPILER=clang++",
+        "-DCMAKE_CXX_STANDARD=23",
+        "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
+        "-DCMAKE_CXX_EXTENSIONS=OFF",
+        "-DCMAKE_CXX_FLAGS=-stdlib=libstdc++",
+        "-DCMAKE_EXE_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
+        "-DCMAKE_BUILD_TYPE=Release",
+    ]
+    WARN_FLAGS_CMAKE = "-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror"
 
 
 def run(cmd):
@@ -86,7 +112,7 @@ set(CMAKE_CXX_STANDARD 23)
 find_package(TianShu CONFIG REQUIRED COMPONENTS {' '.join(find_components)})
 add_executable(app main.cpp)
 set_target_properties(app PROPERTIES CXX_SCAN_FOR_MODULES OFF)
-target_compile_options(app PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror)
+target_compile_options(app PRIVATE {WARN_FLAGS_CMAKE})
 {inc_line}
 target_link_libraries(app PRIVATE {' '.join(link_targets)})
 """,
@@ -95,7 +121,7 @@ target_link_libraries(app PRIVATE {' '.join(link_targets)})
     cb = cdir / "build"
     run(["cmake", "-S", str(cdir), "-B", str(cb), *COMMON_FLAGS, f"-DCMAKE_PREFIX_PATH={rdir}"])
     run(["cmake", "--build", str(cb), "--parallel", "8"])
-    _, run_s = run([str(cb / "app")])
+    _, run_s = run([str(cb / f"app{EXE_SUFFIX}")])
     return {
         "status": "PASSED",
         "installed_headers": installed_hdrs,

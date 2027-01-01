@@ -2,16 +2,28 @@
 #include "../src/platform/files/files_internal.hpp"
 #include "test_assert.hpp"
 
+#include <array>
 #include <atomic>
 #include <cerrno>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <sys/stat.h>
 #include <thread>
-#include <unistd.h>
 #include <vector>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -20,11 +32,14 @@ using TianShu::TestSupport::TestCounter;
 
 std::atomic<int> g_closeHookCalls{0};
 
-int failingConsumingCloseHook(int fd) noexcept
+int failingConsumingCloseHook(detail::NativeFileHandle fd) noexcept
 {
     g_closeHookCalls.fetch_add(1, std::memory_order_relaxed);
-    // Actually close the fd (Linux consumes fd even on EIO) and report EIO!
+#if defined(_WIN32)
+    (void)::CloseHandle(reinterpret_cast<HANDLE>(fd));
+#else
     (void)::close(fd);
+#endif
     errno = EIO;
     return -1;
 }
@@ -32,7 +47,7 @@ int failingConsumingCloseHook(int fd) noexcept
 std::filesystem::path makeTempDir(const char* name)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        (std::string("tianshu_test_") + name + "_" + std::to_string(::getpid()));
+        (std::string("tianshu_test_") + name + "_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir;
@@ -65,7 +80,7 @@ void testPathValidationAndIdentityRebind(TestCounter& t)
     const auto idA = fileA->identity();
     TS_REQUIRE(t, idA.has_value() && idA->isValid());
 
-    std::filesystem::rename(pathB, pathA);
+    TS_REQUIRE(t, TianShu::TestSupport::rebindPathForTest(pathB, pathA));
 
     // Original opened File STILL reads A (not B!)
     std::array<std::byte, 13> buf{};
@@ -109,6 +124,8 @@ void testPathValidationAndIdentityRebind(TestCounter& t)
     t2.join();
     TS_CHECK(t, concurrentOk.load());
 
+    TS_CHECK(t, fileA->close().ok());
+    TS_CHECK(t, fileB->close().ok());
     std::filesystem::remove_all(dir);
 }
 
@@ -148,12 +165,12 @@ void testObservationBindingAndConsumedClose(TestCounter& t)
         TS_CHECK(t, okClose.ok() && okClose.disposition() == HandleDisposition::Consumed && !f->isOpen());
     }
 
-    // M10: close() reports error while fd is consumed -> fd reused by new file must NOT be closed on dtor!
+    // M10: close() reports error while native handle is consumed -> reused handle must NOT be closed on dtor!
     {
         g_closeHookCalls.store(0);
         auto fOld = File::open(path);
         TS_REQUIRE(t, fOld.has_value());
-        const int oldFd = detail::FileInternalAccess::nativeFdForTest(*fOld);
+        const detail::NativeFileHandle oldFd = detail::FileInternalAccess::nativeFdForTest(*fOld);
         detail::FileInternalAccess::setCloseHookForTest(*fOld, &failingConsumingCloseHook);
 
         const auto closeRes = fOld->close();
@@ -161,11 +178,11 @@ void testObservationBindingAndConsumedClose(TestCounter& t)
             closeRes.error().has_value() && closeRes.error()->nativeCode == EIO);
         TS_CHECK(t, g_closeHookCalls.load() == 1);
 
-        // Open new file which likely reuses oldFd
+        // Open new file which likely reuses old handle/fd
         auto fNew = File::open(path);
         TS_REQUIRE(t, fNew.has_value());
-        const int newFd = detail::FileInternalAccess::nativeFdForTest(*fNew);
-        TS_CHECK(t, oldFd >= 0 && newFd >= 0);
+        const detail::NativeFileHandle newFd = detail::FileInternalAccess::nativeFdForTest(*fNew);
+        TS_CHECK(t, oldFd != detail::kInvalidNativeFileHandle && newFd != detail::kInvalidNativeFileHandle);
 
         // Destroy fOld: must NOT invoke close again or corrupt fNew!
         {
@@ -176,7 +193,20 @@ void testObservationBindingAndConsumedClose(TestCounter& t)
         TS_CHECK(t, fNew->readAt(0, check).has_value() && check.size() == 4);
     }
 
-    // PAL02: permission denied on unreadable file (skip if running as root)
+    // PAL02: permission denied on unreadable/locked file
+#if defined(_WIN32)
+    {
+        const auto noPerm = dir / "noperm.bin";
+        writeFileText(noPerm, "SECRET");
+        // Exclusive non-shared handle denies concurrent read access (ERROR_SHARING_VIOLATION -> PermissionDenied)
+        HANDLE lockH = ::CreateFileW(
+            noPerm.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        TS_REQUIRE(t, lockH != INVALID_HANDLE_VALUE);
+        auto denied = File::open(noPerm);
+        TS_CHECK(t, !denied && denied.error().code == FileErrc::PermissionDenied);
+        ::CloseHandle(lockH);
+    }
+#else
     if (::geteuid() != 0) {
         const auto noPerm = dir / "noperm.bin";
         writeFileText(noPerm, "SECRET");
@@ -185,6 +215,7 @@ void testObservationBindingAndConsumedClose(TestCounter& t)
         TS_CHECK(t, !denied && denied.error().code == FileErrc::PermissionDenied);
         ::chmod(noPerm.c_str(), 0644);
     }
+#endif
 
     std::filesystem::remove_all(dir);
 }

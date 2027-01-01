@@ -8,8 +8,19 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
 #include <vector>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -27,10 +38,14 @@ static_assert(!CanViewTempSlice<MappedSlice>);
 static_assert(!CanViewTempSlice<const MappedSlice>);
 
 std::atomic<int> g_auxCloseCalls{0};
-int failingAuxClose(int fd) noexcept
+int failingAuxClose(detail::NativeFileHandle fd) noexcept
 {
     g_auxCloseCalls.fetch_add(1, std::memory_order_relaxed);
+#if defined(_WIN32)
+    (void)::CloseHandle(reinterpret_cast<HANDLE>(fd));
+#else
     (void)::close(fd);
+#endif
     errno = EIO;
     return -1;
 }
@@ -38,7 +53,7 @@ int failingAuxClose(int fd) noexcept
 std::filesystem::path makeTempDir(const char* name)
 {
     const auto dir = std::filesystem::temp_directory_path() /
-        (std::string("tianshu_test_") + name + "_" + std::to_string(::getpid()));
+        (std::string("tianshu_test_") + name + "_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir;

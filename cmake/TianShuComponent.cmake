@@ -6,9 +6,17 @@
 include(GNUInstallDirs)
 
 function(tianshu_apply_warnings target_name visibility)
-    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_compile_options(${target_name} ${visibility}
+            /W4 /WX /utf-8 -Wconversion -Wsign-conversion -Wno-unused-command-line-argument
+        )
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(${target_name} ${visibility}
             -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror
+        )
+    elseif(MSVC)
+        target_compile_options(${target_name} ${visibility}
+            /W4 /WX /utf-8
         )
     endif()
 endfunction()

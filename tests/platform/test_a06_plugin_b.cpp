@@ -4,7 +4,13 @@
 #include <cstddef>
 #include <cstdint>
 
-extern "C" __attribute__((visibility("default"))) int ts_a06_plugin_b_run(int seed) noexcept
+#if defined(_WIN32)
+#define TS_TEST_A06_EXPORT __declspec(dllexport)
+#else
+#define TS_TEST_A06_EXPORT __attribute__((visibility("default")))
+#endif
+
+extern "C" TS_TEST_A06_EXPORT int ts_a06_plugin_b_run(int seed) noexcept
 {
     TianShu::Resources::Budget budget(512);
     auto r = budget.reserve(128);

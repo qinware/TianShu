@@ -6,6 +6,16 @@ include(CMakePackageConfigHelpers)
 
 option(PROBE_ENABLE_MODULES "Install C++23 named module target" ON)
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    set(_probe_warnings /W4 /WX /utf-8 -Wno-unused-command-line-argument)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    set(_probe_warnings -Wall -Wextra -Wpedantic -Werror)
+elseif(MSVC)
+    set(_probe_warnings /W4 /WX /utf-8)
+else()
+    set(_probe_warnings "")
+endif()
+
 add_library(TianShuProbe_Headers STATIC src/probe.cpp)
 set_target_properties(TianShuProbe_Headers PROPERTIES
     EXPORT_NAME "Headers.Probe"
@@ -13,7 +23,7 @@ set_target_properties(TianShuProbe_Headers PROPERTIES
     POSITION_INDEPENDENT_CODE ON
 )
 target_compile_features(TianShuProbe_Headers PUBLIC cxx_std_23)
-target_compile_options(TianShuProbe_Headers PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_compile_options(TianShuProbe_Headers PRIVATE ${_probe_warnings})
 target_sources(TianShuProbe_Headers
     PUBLIC
         FILE_SET HEADERS
@@ -40,7 +50,7 @@ if(PROBE_ENABLE_MODULES)
         POSITION_INDEPENDENT_CODE ON
     )
     target_compile_features(TianShuProbe_Module PUBLIC cxx_std_23)
-    target_compile_options(TianShuProbe_Module PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    target_compile_options(TianShuProbe_Module PRIVATE ${_probe_warnings})
     target_sources(TianShuProbe_Module
         PUBLIC
             FILE_SET CXX_MODULES

@@ -9,7 +9,6 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -40,7 +39,7 @@ void testV02SameVerifiedFileReadAndMap(TestCounter& t)
 {
     const std::size_t g = FileMapping::granularity();
     const auto dir = std::filesystem::temp_directory_path() /
-        ("tianshu_test_v02_" + std::to_string(::getpid()));
+        ("tianshu_test_v02_" + std::to_string(TianShu::TestSupport::currentProcessId()));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
 
@@ -69,7 +68,7 @@ void testV02SameVerifiedFileReadAndMap(TestCounter& t)
     TS_REQUIRE(t, sliceA.has_value());
 
     // Rebind pathA to B: BOTH positional read_exact and MappedSlice continue referring to A!
-    std::filesystem::rename(pathB, pathA);
+    TS_REQUIRE(t, TianShu::TestSupport::rebindPathForTest(pathB, pathA));
 
     std::array<std::byte, 2> readBytes{};
     TS_CHECK(t, read_exact(reader, g - 1, readBytes).has_value());
@@ -84,6 +83,11 @@ void testV02SameVerifiedFileReadAndMap(TestCounter& t)
     TS_CHECK(t, read_exact(reader, g - 1, fallbackBytes).has_value());
     TS_CHECK(t, fallbackBytes[0] == std::byte{0xCA} && fallbackBytes[1] == std::byte{0xFE});
 
+    {
+        MappedSlice dropSlice = std::move(*sliceA);
+    }
+    mapA->close();
+    TS_CHECK(t, fileA->close().ok());
     std::filesystem::remove_all(dir);
 }
 

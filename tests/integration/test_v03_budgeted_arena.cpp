@@ -24,14 +24,20 @@ void testCase1BudgetedAndSingleLedger(TestCounter& t)
     {
         Budget budget{16384};
         BudgetedResource<Budget> budgeted{budget, *std::pmr::new_delete_resource()};
-        std::pmr::unsynchronized_pool_resource pool{&budgeted};
+        {
+            std::pmr::unsynchronized_pool_resource pool{&budgeted};
+            // Account for any STL-internal container metadata allocated at construction
+            // (e.g. MSVC Debug _Container_proxy for internal pmr::vector<_Pool>).
+            const std::size_t baselineOccupied = budget.snapshot().occupied;
 
-        void* p = pool.allocate(128, 16);
-        TS_CHECK(t, budget.snapshot().occupied > 0);
-        pool.deallocate(p, 128, 16);
-        // Pool still retains block -> budget remains occupied until pool.release()!
-        TS_CHECK(t, budget.snapshot().occupied > 0);
-        pool.release();
+            void* p = pool.allocate(128, 16);
+            TS_CHECK(t, budget.snapshot().occupied > baselineOccupied);
+            pool.deallocate(p, 128, 16);
+            // Pool still retains block -> budget remains occupied until pool.release()!
+            TS_CHECK(t, budget.snapshot().occupied > baselineOccupied);
+            pool.release();
+            TS_CHECK(t, budget.snapshot().occupied == baselineOccupied && budget.snapshot().reserved == 0);
+        }
         TS_CHECK(t, budget.snapshot().occupied == 0 && budget.snapshot().reserved == 0);
     }
 

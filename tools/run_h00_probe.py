@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run H00-L non-product native Linux probe: dual entries, relocation, isolation, missing-file failure."""
+"""Run H00 non-product native probe (Linux/Windows): dual entries, relocation, isolation, missing-file failure."""
 
 from __future__ import annotations
 
@@ -14,24 +14,70 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE_SRC = ROOT / "tests/harness/probe_lib"
-TOOLCHAIN_BIN = Path(
+IS_WINDOWS = platform.system() == "Windows"
+EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
+
+LINUX_TOOLCHAIN_BIN = Path(
     "/home/chinboy/.atominno/cpp/tools/llvm/23.1.5/linux-x86_64/c3107384835f7887/bin"
 )
-CMAKE_BIN = Path(
+LINUX_CMAKE_BIN = Path(
     "/home/chinboy/.atominno/cpp/tools/cmake/4.4.5/linux-x86_64/ed85135c5a5135b4/bin/cmake"
 )
-NINJA_BIN = Path(
+LINUX_NINJA_BIN = Path(
     "/home/chinboy/.atominno/cpp/tools/ninja/1.13.2/linux-x86_64/5749cbc4e6682735/ninja"
 )
 
 
-def make_env() -> dict[str, str]:
+def resolve_tool(name: str, linux_fallback: Path | None = None) -> Path:
+    found = shutil.which(name)
+    if found:
+        return Path(found)
+    if not IS_WINDOWS and linux_fallback and linux_fallback.is_file():
+        return linux_fallback
+    raise RuntimeError(f"Required tool not found on PATH: {name}")
+
+
+def make_env() -> tuple[dict[str, str], dict[str, Path]]:
     env = os.environ.copy()
-    env["PATH"] = f"{TOOLCHAIN_BIN}:{CMAKE_BIN.parent}:{NINJA_BIN.parent}:{env.get('PATH', '')}"
-    env["CC"] = str(TOOLCHAIN_BIN / "clang")
-    env["CXX"] = str(TOOLCHAIN_BIN / "clang++")
-    env["CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS"] = str(TOOLCHAIN_BIN / "clang-scan-deps")
-    return env
+    if IS_WINDOWS:
+        cmake = resolve_tool("cmake")
+        ninja = resolve_tool("ninja")
+        cxx = resolve_tool("clang-cl")
+        cc = resolve_tool("clang-cl")
+        lld = resolve_tool("lld-link")
+        scanner = resolve_tool("clang-scan-deps")
+        env["CC"] = str(cc)
+        env["CXX"] = str(cxx)
+        env["CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS"] = str(scanner)
+        return env, {
+            "cmake": cmake,
+            "ninja": ninja,
+            "cc": cc,
+            "cxx": cxx,
+            "lld": lld,
+            "scanner": scanner,
+        }
+
+    if LINUX_TOOLCHAIN_BIN.is_dir():
+        env["PATH"] = (
+            f"{LINUX_TOOLCHAIN_BIN}:{LINUX_CMAKE_BIN.parent}:{LINUX_NINJA_BIN.parent}:"
+            f"{env.get('PATH', '')}"
+        )
+    cmake = resolve_tool("cmake", LINUX_CMAKE_BIN)
+    ninja = resolve_tool("ninja", LINUX_NINJA_BIN)
+    cc = resolve_tool("clang", LINUX_TOOLCHAIN_BIN / "clang")
+    cxx = resolve_tool("clang++", LINUX_TOOLCHAIN_BIN / "clang++")
+    scanner = resolve_tool("clang-scan-deps", LINUX_TOOLCHAIN_BIN / "clang-scan-deps")
+    env["CC"] = str(cc)
+    env["CXX"] = str(cxx)
+    env["CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS"] = str(scanner)
+    return env, {
+        "cmake": cmake,
+        "ninja": ninja,
+        "cc": cc,
+        "cxx": cxx,
+        "scanner": scanner,
+    }
 
 
 def run(cmd: list[str], cwd: Path, env: dict[str, str], expect_ok: bool = True) -> subprocess.CompletedProcess:
@@ -45,34 +91,47 @@ def run(cmd: list[str], cwd: Path, env: dict[str, str], expect_ok: bool = True) 
     return proc
 
 
-def cmake_base_args() -> list[str]:
-    return [
-        str(CMAKE_BIN),
+def cmake_base_args(tools: dict[str, Path]) -> list[str]:
+    base = [
+        str(tools["cmake"]),
         "-G",
         "Ninja",
-        f"-DCMAKE_MAKE_PROGRAM={NINJA_BIN}",
-        f"-DCMAKE_C_COMPILER={TOOLCHAIN_BIN / 'clang'}",
-        f"-DCMAKE_CXX_COMPILER={TOOLCHAIN_BIN / 'clang++'}",
-        f"-DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS={TOOLCHAIN_BIN / 'clang-scan-deps'}",
+        f"-DCMAKE_MAKE_PROGRAM={tools['ninja']}",
+        f"-DCMAKE_C_COMPILER={tools['cc']}",
+        f"-DCMAKE_CXX_COMPILER={tools['cxx']}",
+        f"-DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS={tools['scanner']}",
         "-DCMAKE_CXX_STANDARD=23",
-        "-DCMAKE_CXX_FLAGS=-stdlib=libstdc++",
-        "-DCMAKE_EXE_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
     ]
+    if IS_WINDOWS:
+        base.append(f"-DCMAKE_LINKER={tools['lld']}")
+    else:
+        base.extend([
+            "-DCMAKE_CXX_FLAGS=-stdlib=libstdc++",
+            "-DCMAKE_EXE_LINKER_FLAGS=-stdlib=libstdc++ -fuse-ld=lld",
+        ])
+    return base
 
 
 def main() -> int:
-    env = make_env()
+    env, tools = make_env()
+    cmake_bin = str(tools["cmake"])
     results: dict[str, object] = {
         "os": platform.platform(),
         "machine": platform.machine(),
-        "libc": list(platform.libc_ver()),
-        "clang": run([str(TOOLCHAIN_BIN / "clang++"), "--version"], ROOT, env).stdout.splitlines()[0],
-        "cmake": run([str(CMAKE_BIN), "--version"], ROOT, env).stdout.splitlines()[0],
-        "ninja": run([str(NINJA_BIN), "--version"], ROOT, env).stdout.strip(),
-        "scanner": run([str(TOOLCHAIN_BIN / "clang-scan-deps"), "--version"], ROOT, env).stdout.splitlines()[0],
-        "stdlib_note": "libstdc++ (GCC 15) selected because LLVM 23.1.5 libc++ 230105 lacks std::move_only_function (P0288R9)",
+        "clang": run([str(tools["cxx"]), "--version"], ROOT, env).stdout.splitlines()[0],
+        "cmake": run([cmake_bin, "--version"], ROOT, env).stdout.splitlines()[0],
+        "ninja": run([str(tools["ninja"]), "--version"], ROOT, env).stdout.strip(),
+        "scanner": run([str(tools["scanner"]), "--version"], ROOT, env).stdout.splitlines()[0],
         "checks": {},
     }
+    if IS_WINDOWS:
+        results["linker"] = run([str(tools["lld"]), "--version"], ROOT, env).stdout.splitlines()[0]
+        results["msvc_toolset"] = env.get("VCTOOLSVERSION", "").rstrip("\\/")
+        results["windows_sdk"] = env.get("WINDOWSSDKVERSION", "").rstrip("\\/")
+        results["stdlib_note"] = "MSVC STL / UCRT (via clang-cl 23.1.5 + VS BuildTools 14.51)"
+    else:
+        results["libc"] = list(platform.libc_ver())
+        results["stdlib_note"] = "libstdc++ (GCC 15) selected because LLVM 23.1.5 libc++ 230105 lacks std::move_only_function (P0288R9)"
 
     with tempfile.TemporaryDirectory(prefix="tianshu-h00-") as tmp_str:
         tmp = Path(tmp_str)
@@ -82,7 +141,7 @@ def main() -> int:
         hdr_install_orig = tmp / "install_hdr_orig"
         hdr_install = tmp / "install_hdr_relocated"
         run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + [
                 "-S",
                 str(PROBE_SRC),
@@ -94,8 +153,8 @@ def main() -> int:
             tmp,
             env,
         )
-        run([str(CMAKE_BIN), "--build", str(hdr_build), "--parallel"], tmp, env)
-        run([str(CMAKE_BIN), "--install", str(hdr_build)], tmp, env)
+        run([cmake_bin, "--build", str(hdr_build), "--parallel"], tmp, env)
+        run([cmake_bin, "--install", str(hdr_build)], tmp, env)
         shutil.rmtree(hdr_build)
         shutil.move(str(hdr_install_orig), str(hdr_install))
 
@@ -112,7 +171,7 @@ def main() -> int:
         probe_src_copy = tmp / "probe_src_copy"
         shutil.copytree(PROBE_SRC, probe_src_copy)
         run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + [
                 "-S",
                 str(probe_src_copy),
@@ -124,8 +183,8 @@ def main() -> int:
             tmp,
             env,
         )
-        run([str(CMAKE_BIN), "--build", str(dual_build), "--parallel"], tmp, env)
-        run([str(CMAKE_BIN), "--install", str(dual_build)], tmp, env)
+        run([cmake_bin, "--build", str(dual_build), "--parallel"], tmp, env)
+        run([cmake_bin, "--install", str(dual_build)], tmp, env)
         shutil.rmtree(dual_build)
         shutil.rmtree(probe_src_copy)  # source tree + private headers completely gone!
         shutil.move(str(dual_install_orig), str(dual_install))
@@ -186,13 +245,13 @@ int main() {
         )
         cons_hdr_b = tmp / "build_cons_hdr"
         run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + ["-S", str(cons_hdr), "-B", str(cons_hdr_b), f"-DCMAKE_PREFIX_PATH={hdr_install}"],
             tmp,
             env,
         )
-        run([str(CMAKE_BIN), "--build", str(cons_hdr_b)], tmp, env)
-        run([str(cons_hdr_b / "cons_hdr")], tmp, env)
+        run([cmake_bin, "--build", str(cons_hdr_b)], tmp, env)
+        run([str(cons_hdr_b / f"cons_hdr{EXE_SUFFIX}")], tmp, env)
         results["checks"]["A01_G03_pure_headers_relocated"] = "passed"
 
         # 4. Consumer B: named module only (A02) + verify private detail not exported
@@ -230,13 +289,13 @@ int main() {
         )
         cons_mod_b = tmp / "build_cons_mod"
         run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + ["-S", str(cons_mod), "-B", str(cons_mod_b), f"-DCMAKE_PREFIX_PATH={dual_install}"],
             tmp,
             env,
         )
-        run([str(CMAKE_BIN), "--build", str(cons_mod_b)], tmp, env)
-        run([str(cons_mod_b / "cons_mod")], tmp, env)
+        run([cmake_bin, "--build", str(cons_mod_b)], tmp, env)
+        run([str(cons_mod_b / f"cons_mod{EXE_SUFFIX}")], tmp, env)
 
         # 4b. Negative compile check: unexported detail symbol must NOT be visible from module (A02)
         cons_priv = tmp / "consumer_mod_priv_fail"
@@ -259,15 +318,16 @@ int main() { return TianShuProbe::detail::kPrivateHelperSentinel; }
         )
         cons_priv_b = tmp / "build_cons_priv"
         run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + ["-S", str(cons_priv), "-B", str(cons_priv_b), f"-DCMAKE_PREFIX_PATH={dual_install}"],
             tmp,
             env,
         )
-        priv_res = run([str(CMAKE_BIN), "--build", str(cons_priv_b)], tmp, env, expect_ok=False)
-        assert "not visible" in (priv_res.stdout + priv_res.stderr) or "undeclared" in (
+        priv_res = run([cmake_bin, "--build", str(cons_priv_b)], tmp, env, expect_ok=False)
+        diag = (priv_res.stdout + priv_res.stderr).lower()
+        assert "not visible" in diag or "undeclared" in diag or "no member named" in diag, (
             priv_res.stdout + priv_res.stderr
-        ), priv_res.stdout + priv_res.stderr
+        )
         results["checks"]["A02_named_module_isolated"] = "passed"
 
         # 5. Consumer C: mixed TU (header TU + module TU) + swapped find_package order (A03, G05)
@@ -347,13 +407,13 @@ int main() {
             )
             mix_b = tmp / f"build_mix_{order_tag}"
             run(
-                cmake_base_args()
+                cmake_base_args(tools)
                 + ["-S", str(cons_mix), "-B", str(mix_b), f"-DCMAKE_PREFIX_PATH={dual_install}"],
                 tmp,
                 env,
             )
-            run([str(CMAKE_BIN), "--build", str(mix_b)], tmp, env)
-            run([str(mix_b / "cons_mix")], tmp, env)
+            run([cmake_bin, "--build", str(mix_b)], tmp, env)
+            run([str(mix_b / f"cons_mix{EXE_SUFFIX}")], tmp, env)
         results["checks"]["A03_G05_mixed_tu_and_swapped_order"] = "passed"
 
         # 6. Missing module export in header-only prefix must fail clearly at configure (G04)
@@ -367,7 +427,7 @@ find_package(TianShuProbe CONFIG REQUIRED COMPONENTS Probe)
             encoding="utf-8",
         )
         p1 = run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + [
                 "-S",
                 str(cons_fail1),
@@ -386,7 +446,7 @@ find_package(TianShuProbe CONFIG REQUIRED COMPONENTS Probe)
         shutil.copytree(dual_install, broken_install)
         (broken_install / "lib/cmake/TianShuProbe/TianShuProbeHeadersTargets.cmake").unlink()
         p2 = run(
-            cmake_base_args()
+            cmake_base_args(tools)
             + [
                 "-S",
                 str(cons_fail1),
@@ -401,7 +461,8 @@ find_package(TianShuProbe CONFIG REQUIRED COMPONENTS Probe)
         assert "Missing Probe -> Headers.Probe export" in p2.stderr, p2.stderr
         results["checks"]["G04_missing_files_diagnosed"] = "passed"
 
-    evidence_dir = ROOT / ".artifacts/evidence/h00-linux"
+    plat_tag = "h00-windows" if IS_WINDOWS else "h00-linux"
+    evidence_dir = ROOT / f".artifacts/evidence/{plat_tag}"
     evidence_dir.mkdir(parents=True, exist_ok=True)
     out_file = evidence_dir / "probe_report.json"
     out_file.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

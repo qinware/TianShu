@@ -33,8 +33,13 @@ void testThreadNamingBoundaries(TianShu::TestSupport::TestCounter& t)
 {
     const auto origName = get_current_thread_name();
     TS_REQUIRE(t, origName.ok());
+#if defined(_WIN32)
+    TS_REQUIRE(t, origName.lengthUnit() == NameLengthUnit::Utf16CodeUnits);
+    TS_REQUIRE(t, origName.maxLengthUnits() == 32766);
+#else
     TS_REQUIRE(t, origName.lengthUnit() == NameLengthUnit::Utf8Bytes);
     TS_REQUIRE(t, origName.maxLengthUnits() == 15);
+#endif
 
     // Valid short name
     const auto okSet = set_current_thread_name("ts_main_test");
@@ -44,8 +49,10 @@ void testThreadNamingBoundaries(TianShu::TestSupport::TestCounter& t)
     const auto rb = get_current_thread_name();
     TS_REQUIRE(t, rb.ok() && rb.name().has_value() && *rb.name() == "ts_main_test");
 
-    // Overlong name (> 15 bytes on Linux) rejected when truncation is NOT authorized!
-    const auto tooLong = set_current_thread_name("tianshu_worker_thread_name_too_long");
+    // Overlong name (> maxLengthUnits) rejected when truncation is NOT authorized!
+    const std::size_t maxUnits = origName.maxLengthUnits();
+    const std::string overlong = "tianshu_worker_" + std::string(maxUnits, 'x');
+    const auto tooLong = set_current_thread_name(overlong);
     TS_REQUIRE(t, !tooLong.ok());
     TS_REQUIRE(t, tooLong.error() == ThreadOpErrc::NameTooLong);
     TS_REQUIRE(t, !tooLong.truncated());
@@ -53,17 +60,23 @@ void testThreadNamingBoundaries(TianShu::TestSupport::TestCounter& t)
     TS_REQUIRE(t, *get_current_thread_name().name() == "ts_main_test");
 
     // Explicit truncation authorization truncates cleanly and reports truncated == true.
-    const auto trunc = set_current_thread_name(
-        "tianshu_worker_thread_name_too_long", {.allowTruncation = true});
+    const auto trunc = set_current_thread_name(overlong, {.allowTruncation = true});
     TS_REQUIRE(t, trunc.ok());
     TS_REQUIRE(t, trunc.truncated());
-    TS_REQUIRE(t, trunc.name().has_value() && trunc.name()->size() == 15);
-    TS_REQUIRE(t, *trunc.name() == "tianshu_worker_");
+    TS_REQUIRE(t, trunc.name().has_value() && trunc.name()->size() == maxUnits);
+    TS_REQUIRE(t, *trunc.name() == overlong.substr(0, maxUnits));
 
     // Embedded NUL rejected before syscall.
     std::string nulName("abc\0def", 7);
     const auto nulRes = set_current_thread_name(nulName);
     TS_REQUIRE(t, !nulRes.ok() && nulRes.error() == ThreadOpErrc::InvalidArgument);
+
+#if defined(_WIN32)
+    // Invalid UTF-8 rejected cleanly before UTF-16 conversion.
+    const std::string badUtf8("\xFF\xFE", 2);
+    const auto badEnc = set_current_thread_name(badUtf8);
+    TS_REQUIRE(t, !badEnc.ok() && badEnc.error() == ThreadOpErrc::InvalidEncoding);
+#endif
 
     if (origName.name().has_value()) {
         (void)set_current_thread_name(*origName.name(), {.allowTruncation = true});
